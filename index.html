@@ -70,7 +70,7 @@ textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size
 
 <script>
 /* ▼ここの2つだけ書き換えてください */
-const LIFF_ID = '2010327241-EzSAh3WN';                 // 例：2009062545-AbCdEfGh
+const LIFF_ID = ''2010327241-EzSAh3WN';                 // 例：2009062545-AbCdEfGh
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwguwKLjOua2CFXbAnFtr9kawT3ZOK-HuVIh_68tzDSicX-8nWywX7-P82-MCrzNgZy/exec';         // 例：https://script.google.com/macros/s/xxxx/exec
 /* ▲ */
 const DOWS = ['日','月','火','水','木','金','土'];
@@ -91,6 +91,17 @@ function M(){ return data.months[mi]; }
 function K(){ return M().kids[ki]; }
 function editable(){ return M().input && !K().submitted; }
 
+// ログインし直す（無限ループを防ぐため、1分以内の2回目はしない）
+function refreshLogin(){
+  let last = 0;
+  try { last = Number(sessionStorage.getItem('relogin') || 0); } catch (e) {}
+  if (Date.now() - last < 60000) return false;
+  try { sessionStorage.setItem('relogin', String(Date.now())); } catch (e) {}
+  step('ログイン情報を更新しています…');
+  liff.logout();
+  if (liff.isInClient()) location.reload(); else liff.login({ redirectUri: location.href });
+  return true;
+}
 function step(t){ document.getElementById('app').innerHTML = '<div class="loading">' + t + '</div>'; }
 function withTimeout(p, ms, label){
   return Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error(label + ' が ' + (ms / 1000) + '秒たっても終わりません')), ms))]);
@@ -102,6 +113,11 @@ async function start(){
     await withTimeout(liff.init({ liffId: LIFF_ID }), 15000, 'liff.init');
     step('② 本人確認をしています…');
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    // 保存されているIDトークンの期限切れ対策：期限が近い・切れていたら取り直す
+    const dec = liff.getDecodedIDToken();
+    if (!dec || dec.exp * 1000 < Date.now() + 60000) {
+      if (refreshLogin()) return;
+    }
     token = liff.getIDToken();
     if (!token) throw new Error('IDトークンが取得できません（LIFFのScopeに openid が入っているか確認）');
     step('③ 予定を読み込んでいます…（初回は少し時間がかかります）');
@@ -110,6 +126,7 @@ async function start(){
     if (!data.months[1].input) mi = 0;
     render();
   } catch (e) {
+    if (String(e.message || e).indexOf('ログインの確認') >= 0 && refreshLogin()) return;
     document.getElementById('app').innerHTML = '<div class="loading">読み込みに失敗しました。<br>' + esc(e.message || e) + '</div>';
   }
 }
