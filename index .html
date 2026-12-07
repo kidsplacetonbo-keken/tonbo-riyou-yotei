@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>利用予定カレンダー</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F5F1;font-family:"Hiragino Sans","Noto Sans JP",sans-serif;color:#1D232B;-webkit-text-size-adjust:100%}
+button,textarea{font-family:inherit}
+.top{background:#2458A6;color:#fff;padding:14px 18px 12px}
+.top small{display:block;font-size:12px;opacity:.9}
+.top b{font-size:18px}
+.kids{display:flex;gap:8px;padding:12px 16px 4px}
+.kid{flex:1;min-height:48px;border-radius:12px;font-size:14px;font-weight:700;border:1px solid #CBD2DB;background:#F0EFEA;color:#4A525C}
+.kid.on{border:2px solid #2458A6;background:#fff;color:#1B4488}
+.kid span{display:block;font-size:11px;font-weight:400}
+.mon{display:flex;align-items:center;padding:10px 10px 4px;gap:4px}
+.arrow{width:44px;height:44px;border-radius:10px;border:1px solid #CBD2DB;background:#fff;font-size:18px}
+.arrow:disabled{color:#B8BCC2;border-color:#E4E2DB}
+.mon .c{flex:1;text-align:center}
+.mon .c b{display:block;font-size:20px}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:2px 10px;background:#E4E2DB;color:#3A4350}
+.tag.in{background:#E8EFFA;color:#1B4488}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px 12px 0}
+.wk{font-size:11px;text-align:center;color:#4A525C}
+.cell{min-height:58px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 1px;border:1px solid #DDE1E6;background:#fff;color:#1D232B}
+.cell .n{font-size:15px;font-weight:700}
+.cell .b{font-size:10px;font-weight:700;line-height:1.2}
+.cell .p{font-size:10px;font-weight:700;line-height:1.2;color:#A04A00;word-break:break-all}
+.cell.sat .n{color:#2458A6}
+.cell.closed{background:#E4E2DB;border-color:#E4E2DB;color:#5F656C}
+.cell.sel{background:#FFF6CC;border:2px solid #B08900;color:#5C4700}
+.cell.pending{background:#fff;border:2px solid #2458A6;color:#1B4488}
+.cell.ok{background:#2458A6;border-color:#2458A6;color:#fff}
+.cell.ok .p{color:#FFD9B0}
+.cell.full{background:#FFF3E6;border:1.5px dashed #C25E0A;color:#8A3F00}
+.cell.sel .n,.cell.pending .n,.cell.ok .n,.cell.full .n,.cell.closed .n{color:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 16px 0;font-size:11px;color:#4A525C}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.foot{position:sticky;bottom:0;margin-top:14px;padding:12px 16px 18px;background:#fff;border-top:1px solid #E1E4E8}
+.msg{font-size:13px;background:#E8F3EC;color:#1E5B34;border-radius:8px;padding:8px 10px;font-weight:700;margin-bottom:8px}
+.err{background:#FDECEA;color:#8C1D18}
+.row{display:flex;align-items:center;gap:14px;font-size:13px;color:#4A525C}
+.row b{font-size:20px;color:#1D232B}
+.primary{min-height:48px;padding:0 18px;border:none;border-radius:12px;background:#2458A6;color:#fff;font-size:15px;font-weight:700}
+.primary:disabled{background:#E4E2DB;color:#6F757C}
+.note{font-size:12px;color:#4A525C;line-height:1.6;margin-top:8px}
+.ov{position:fixed;inset:0;background:rgba(20,24,30,.45);display:flex;flex-direction:column;justify-content:flex-end;z-index:10}
+.sheet{background:#fff;border-radius:18px 18px 0 0;max-height:90vh;overflow-y:auto;padding:18px 18px 24px;display:flex;flex-direction:column;gap:14px}
+.sh{display:flex;align-items:center}
+.sh b{font-size:18px}
+.x{margin-left:auto;width:44px;height:44px;border:none;background:transparent;font-size:22px;color:#4A525C}
+.st{font-size:14px;font-weight:700;border-radius:8px;padding:10px 12px;background:#F0EFEA;color:#4A525C}
+.st.sel{background:#FFF6CC;color:#5C4700}.st.pending{background:#F3F6FB;color:#1B4488}.st.ok{background:#E8EFFA;color:#1B4488}.st.full{background:#FFF3E6;color:#8A3F00}
+.pg{font-size:13px;background:#FFF3E6;color:#8A3F00;border-radius:8px;padding:8px 10px}
+label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+label span{font-size:12px;font-weight:400;color:#4A525C}
+textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size:16px;resize:none}
+.danger{min-height:48px;border:1.5px solid #B3261E;border-radius:12px;background:#fff;color:#B3261E;font-size:15px;font-weight:700}
+.dl{display:grid;grid-template-columns:72px 1fr;gap:10px 8px;font-size:14px}
+.dl dt{color:#4A525C}.dl dd{margin:0;font-weight:700}
+.loading{padding:60px 20px;text-align:center;color:#4A525C}
+</style>
+</head>
+<body>
+<div class="top"><small>キッズプレイスとんぼ</small><b>利用予定カレンダー</b></div>
+<div id="app"><div class="loading">読み込んでいます…</div></div>
+
+<script>
+/* ▼ここの2つだけ書き換えてください */
+const LIFF_ID = '2010327241-EzSAh3WN';                 // 例：2009062545-AbCdEfGh
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwguwKLjOua2CFXbAnFtr9kawT3ZOK-HuVIh_68tzDSicX-8nWywX7-P82-MCrzNgZy/exec';         // 例：https://script.google.com/macros/s/xxxx/exec
+/* ▲ */
+const DOWS = ['日','月','火','水','木','金','土'];
+let token = '', data = null, ki = 0, mi = 1, open = 0, draft = '', msg = '', msgErr = false, busy = false, saveTimer = null;
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function call(action, params){
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ action: action, idToken: token }, params || {}))
+  });
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+function M(){ return data.months[mi]; }
+function K(){ return M().kids[ki]; }
+function editable(){ return M().input; }
+
+// ログインし直す（無限ループを防ぐため、1分以内の2回目はしない）
+function refreshLogin(){
+  let last = 0;
+  try { last = Number(sessionStorage.getItem('relogin') || 0); } catch (e) {}
+  if (Date.now() - last < 60000) return false;
+  try { sessionStorage.setItem('relogin', String(Date.now())); } catch (e) {}
+  step('ログイン情報を更新しています…');
+  liff.logout();
+  if (liff.isInClient()) location.reload(); else liff.login({ redirectUri: location.href });
+  return true;
+}
+function step(t){ document.getElementById('app').innerHTML = '<div class="loading">' + t + '</div>'; }
+function withTimeout(p, ms, label){
+  return Promise.race([p, new Promise((_, ng) => setTimeout(() => ng(new Error(label + ' が ' + (ms / 1000) + '秒たっても終わりません')), ms))]);
+}
+async function start(){
+  try {
+    step('① LINEに接続しています…');
+    if (typeof liff === 'undefined') throw new Error('LIFF SDK が読み込めていません');
+    await withTimeout(liff.init({ liffId: LIFF_ID }), 15000, 'liff.init');
+    step('② 本人確認をしています…');
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    // 保存されているIDトークンの期限切れ対策：期限が近い・切れていたら取り直す
+    const dec = liff.getDecodedIDToken();
+    if (!dec || dec.exp * 1000 < Date.now() + 60000) {
+      if (refreshLogin()) return;
+    }
+    token = liff.getIDToken();
+    if (!token) throw new Error('IDトークンが取得できません（LIFFのScopeに openid が入っているか確認）');
+    step('③ 予定を読み込んでいます…（初回は少し時間がかかります）');
+    data = await withTimeout(call('getInitData'), 120000, 'getInitData');
+    if (data.error) { document.getElementById('app').innerHTML = '<div class="loading">' + esc(data.error) + '</div>'; return; }
+    if (!data.months[1].input) mi = 0;
+    render();
+  } catch (e) {
+    if (String(e.message || e).indexOf('ログインの確認') >= 0 && refreshLogin()) return;
+    document.getElementById('app').innerHTML = '<div class="loading">読み込みに失敗しました。<br>' + esc(e.message || e) + '</div>';
+  }
+}
+
+function dayState(d){
+  const k = K();
+  if (k.closed.includes(d)) return 'closed';
+  if (k.days[d] && k.days[d].st === 'full') return 'full';
+  if (editable()) return k.sel.includes(d) ? 'sel' : '';
+  return k.days[d] ? k.days[d].st : '';
+}
+const BADGE = { closed:'休', sel:'選択中', pending:'申込済', ok:'確定', full:'利用不可' };
+
+function render(){
+  const m = M(), k = K();
+  let h = '<div class="kids">' + data.kids.map((x, i) =>
+    '<button class="kid' + (i === ki ? ' on' : '') + '" onclick="pickKid(' + i + ')">' + esc(x.name) + '<span>' + esc(x.room) + '</span></button>').join('') + '</div>';
+  h += '<div class="mon"><button class="arrow" onclick="pickMonth(0)" ' + (mi === 0 ? 'disabled' : '') + ' aria-label="前の月">‹</button>'
+     + '<div class="c"><b>' + m.label + '</b><span class="tag' + (editable() ? ' in' : '') + '">'
+     + (editable() ? (k.submitted && !k.changing ? '申し込み済み（' + data.deadline + '日まで変更できます）' : k.changing ? '変更中（まだ申し込み直していません）' : '利用希望の受付中（' + data.deadline + '日まで）') : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
+     + '<button class="arrow" onclick="pickMonth(1)" ' + (mi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
+  h += '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
+  for (let i = 0; i < m.first; i++) h += '<div></div>';
+  for (let d = 1; d <= m.daysIn; d++) {
+    const s = dayState(d), w = (m.first + d - 1) % 7;
+    h += '<button class="cell ' + s + (w === 6 ? ' sat' : '') + '" ' + (s === 'closed' ? 'disabled' : 'onclick="openDay(' + d + ')"')
+       + ' aria-label="' + m.m + '月' + d + '日 ' + (BADGE[s] || '') + '"><span class="n">' + d + '</span><span class="b">' + (BADGE[s] || '') + '</span><span class="p">' + esc(k.prog[d] || '') + '</span></button>';
+  }
+  h += '</div><div class="legend">'
+     + '<span><i style="background:#FFF6CC;border:2px solid #B08900"></i>選択中</span><span><i style="border:2px solid #2458A6"></i>申込済</span>'
+     + '<span><i style="background:#2458A6"></i>確定</span><span><i style="background:#FFF3E6;border:1.5px dashed #C25E0A"></i>利用不可</span>'
+     + '<span><i style="background:#E4E2DB"></i>休業日</span><span style="color:#A04A00;font-weight:700">オレンジ文字＝プログラム</span></div>';
+  h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
+  if (editable()) {
+    h += '<div class="row"><div>選択中 <b>' + k.sel.length + '</b> 日</div><button class="primary" style="margin-left:auto" onclick="doSubmit()" ' + (busy ? 'disabled' : '') + '>' + (k.submitted ? 'この内容で申し込み直す' : 'この内容で申し込む') + '</button></div>'
+       + '<div class="note">' + (k.submitted
+           ? '申し込み済みです。' + data.deadline + '日までは、日付を選び直して「この内容で申し込み直す」を押すと変更できます。'
+           : 'いつもの曜日が最初から選ばれています。使いたい日をすべて選んだら「この内容で申し込む」を押してください。') + '事業所で確定すると青色に変わります。</div>';
+  } else {
+    const v = Object.values(k.days);
+    h += '<div class="row"><div>申込済 <b>' + v.filter(x => x.st === 'pending').length + '</b> 日</div><div>確定 <b>' + v.filter(x => x.st === 'ok').length + '</b> 日</div></div>'
+       + '<div class="note">お迎え時間は予定時刻です。お休みや変更は、連絡帳または電話でお知らせください。</div>';
+  }
+  h += '</div>' + (open ? sheetHtml() : '');
+  document.getElementById('app').innerHTML = h;
+}
+
+function sheetHtml(){
+  const m = M(), k = K(), d = open, s = dayState(d), info = k.days[d] || {};
+  const st = { sel:'選択中（まだ申し込みは完了していません）', pending:'申込済み（事業所の確定待ち）', ok:'利用確定', full:'定員超過のため、この日はご利用いただけません' }[s]
+          || (editable() ? 'この日を選びますか？' : 'この日のご利用予定はありません');
+  let h = '<div class="ov" onclick="if(event.target===this)closeDay()"><div class="sheet" role="dialog">'
+        + '<div class="sh"><b>' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）</b><button class="x" onclick="closeDay()" aria-label="閉じる">×</button></div>'
+        + '<div class="st ' + s + '">' + st + '</div>'
+        + (k.prog[d] ? '<div class="pg">この日のプログラム：<b>' + esc(k.prog[d]) + '</b></div>' : '');
+  if (editable() && s !== 'full') {
+    h += '<label>理由・連絡事項<span>いつもと違うこと（下校時間・お迎え場所・帰り時間など）があればご記入ください</span>'
+       + '<textarea id="nt" rows="5" placeholder="例：5時間目までのため15:30下校です" oninput="draft=this.value">' + esc(draft) + '</textarea></label>'
+       + '<button class="primary" onclick="useDay()">' + (s === 'sel' ? 'この内容で更新する' : '利用する') + '</button>'
+       + (s === 'sel' ? '<button class="danger" onclick="cancelDay()">この日をキャンセル（取り消す）</button>' : '');
+  } else {
+    if (s === 'ok') h += '<dl class="dl"><dt>お迎え</dt><dd>' + esc(info.go || '追ってお知らせします') + '</dd><dt>帰り</dt><dd>' + esc(info.back || '追ってお知らせします') + '</dd></dl>';
+    if (info.note) h += '<div style="font-size:14px"><span style="font-size:12px;color:#4A525C">理由・連絡事項</span><br>' + esc(info.note) + '</div>';
+    h += '<div class="note">お休みや変更は、連絡帳または電話でお願いします。</div>';
+  }
+  return h + '</div></div>';
+}
+
+function pickKid(i){ ki = i; open = 0; msg = ''; render(); }
+function pickMonth(i){ mi = i; open = 0; msg = ''; render(); }
+function openDay(d){ open = d; draft = (K().notes && K().notes[d]) || ''; msg = ''; render(); }
+function closeDay(){ open = 0; render(); }
+function useDay(){
+  const k = K(); k.changing = k.submitted;
+  if (!k.sel.includes(open)) k.sel.push(open);
+  k.notes[open] = draft.trim(); if (!k.notes[open]) delete k.notes[open];
+  open = 0; render(); queueSave();
+}
+function cancelDay(){
+  const k = K(); k.changing = k.submitted;
+  k.sel = k.sel.filter(x => x !== open); delete k.notes[open];
+  msg = M().m + '月' + open + '日の選択を取り消しました'; msgErr = false;
+  open = 0; render(); queueSave();
+}
+function queueSave(){
+  clearTimeout(saveTimer);
+  const m = M(), k = K();
+  saveTimer = setTimeout(() => call('saveDraft', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes }).catch(e => { msg = '保存に失敗しました：' + (e.message || e); msgErr = true; render(); }), 800);
+}
+async function doSubmit(){
+  const m = M(), k = K();
+  if (!confirm(k.name + 'さんの' + m.m + '月の予定を、選択中の' + k.sel.length + '日で' + (k.submitted ? '申し込み直します' : '申し込みます') + '。\n' + data.deadline + '日までは、あとから変更できます。よろしいですか？')) return;
+  clearTimeout(saveTimer);
+  busy = true; render();
+  try {
+    const keepKid = ki;
+    data = await call('submit', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes });
+    ki = keepKid; mi = 1;
+    msg = m.m + '月の予定を' + (k.submitted ? '申し込み直しました。' : '申し込みました。') + '確定したらLINEでお知らせします。'; msgErr = false;
+  } catch (e) { msg = '申し込みに失敗しました：' + (e.message || e); msgErr = true; }
+  busy = false; render();
+}
+start();
+</script>
+</body>
+</html>
