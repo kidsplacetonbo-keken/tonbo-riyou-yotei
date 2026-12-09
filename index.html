@@ -74,6 +74,7 @@ const LIFF_ID = '2010327241-EzSAh3WN';                 // 例：2009062545-AbCdE
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwguwKLjOua2CFXbAnFtr9kawT3ZOK-HuVIh_68tzDSicX-8nWywX7-P82-MCrzNgZy/exec';         // 例：https://script.google.com/macros/s/xxxx/exec
 /* ▲ */
 const DOWS = ['日','月','火','水','木','金','土'];
+let saving = null;
 let token = '', data = null, ki = 0, mi = 1, open = 0, draft = '', msg = '', msgErr = false, busy = false, saveTimer = null;
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -87,9 +88,10 @@ async function call(action, params){
   if (!j.ok) throw new Error(j.error);
   return j.data;
 }
+function prep(){ data.months.forEach(m => m.kids.forEach(k => { k.dirty = {}; })); }
 function M(){ return data.months[mi]; }
 function K(){ return M().kids[ki]; }
-function editable(){ return M().input && !K().submitted; }
+function editable(){ return M().input; }
 
 // ログインし直す（無限ループを防ぐため、1分以内の2回目はしない）
 function refreshLogin(){
@@ -123,6 +125,7 @@ async function start(){
     step('③ 予定を読み込んでいます…（初回は少し時間がかかります）');
     data = await withTimeout(call('getInitData'), 120000, 'getInitData');
     if (data.error) { document.getElementById('app').innerHTML = '<div class="loading">' + esc(data.error) + '</div>'; return; }
+    prep();
     if (!data.months[1].input) mi = 0;
     render();
   } catch (e) {
@@ -134,7 +137,12 @@ async function start(){
 function dayState(d){
   const k = K();
   if (k.closed.includes(d)) return 'closed';
-  if (editable()) return k.sel.includes(d) ? 'sel' : '';
+  if (k.days[d] && k.days[d].st === 'full') return 'full';
+  if (editable()) {
+    if (!k.sel.includes(d)) return '';
+    // 申し込み済みで、選び直していない日は「申込済」
+    return (k.submitted && (k.applied || []).includes(d) && !k.dirty[d]) ? 'pending' : 'sel';
+  }
   return k.days[d] ? k.days[d].st : '';
 }
 const BADGE = { closed:'休', sel:'選択中', pending:'申込済', ok:'確定', full:'利用不可' };
@@ -145,7 +153,7 @@ function render(){
     '<button class="kid' + (i === ki ? ' on' : '') + '" onclick="pickKid(' + i + ')">' + esc(x.name) + '<span>' + esc(x.room) + '</span></button>').join('') + '</div>';
   h += '<div class="mon"><button class="arrow" onclick="pickMonth(0)" ' + (mi === 0 ? 'disabled' : '') + ' aria-label="前の月">‹</button>'
      + '<div class="c"><b>' + m.label + '</b><span class="tag' + (editable() ? ' in' : '') + '">'
-     + (editable() ? '利用希望の受付中（' + data.deadline + '日まで）' : m.input ? '申し込み済み' : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
+     + (editable() ? (k.submitted && !k.changing ? '申し込み済み（' + data.deadline + '日まで変更できます）' : k.changing ? '変更中（まだ申し込み直していません）' : '利用希望の受付中（' + data.deadline + '日まで）') : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
      + '<button class="arrow" onclick="pickMonth(1)" ' + (mi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
   h += '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
   for (let i = 0; i < m.first; i++) h += '<div></div>';
@@ -160,8 +168,10 @@ function render(){
      + '<span><i style="background:#E4E2DB"></i>休業日</span><span style="color:#A04A00;font-weight:700">オレンジ文字＝プログラム</span></div>';
   h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
   if (editable()) {
-    h += '<div class="row"><div>選択中 <b>' + k.sel.length + '</b> 日</div><button class="primary" style="margin-left:auto" onclick="doSubmit()" ' + (busy ? 'disabled' : '') + '>この内容で申し込む</button></div>'
-       + '<div class="note">いつもの曜日が最初から選ばれています。使いたい日をすべて選んだら「この内容で申し込む」を押してください。事業所で確定すると青色に変わります。</div>';
+    h += '<div class="row"><div>選択中 <b>' + k.sel.length + '</b> 日</div><button class="primary" style="margin-left:auto" onclick="doSubmit()" ' + (busy ? 'disabled' : '') + '>' + (k.submitted ? 'この内容で申し込み直す' : 'この内容で申し込む') + '</button></div>'
+       + '<div class="note">' + (k.submitted
+           ? '申し込み済みです。' + data.deadline + '日までは、日付を選び直して「この内容で申し込み直す」を押すと変更できます。'
+           : 'いつもの曜日が最初から選ばれています。使いたい日をすべて選んだら「この内容で申し込む」を押してください。') + '事業所で確定すると青色に変わります。</div>';
   } else {
     const v = Object.values(k.days);
     h += '<div class="row"><div>申込済 <b>' + v.filter(x => x.st === 'pending').length + '</b> 日</div><div>確定 <b>' + v.filter(x => x.st === 'ok').length + '</b> 日</div></div>'
@@ -173,17 +183,17 @@ function render(){
 
 function sheetHtml(){
   const m = M(), k = K(), d = open, s = dayState(d), info = k.days[d] || {};
-  const st = { sel:'選択中（まだ申し込みは完了していません）', pending:'申込済み（事業所の確定待ち）', ok:'利用確定', full:'定員超過のため、この日はご利用いただけません' }[s]
+  const st = { sel:(K().submitted ? '選び直し中（「申し込み直す」を押すと反映されます）' : '選択中（まだ申し込みは完了していません）'), pending:'申込済み（事業所の確定待ち）', ok:'利用確定', full:'定員超過のため、この日はご利用いただけません' }[s]
           || (editable() ? 'この日を選びますか？' : 'この日のご利用予定はありません');
   let h = '<div class="ov" onclick="if(event.target===this)closeDay()"><div class="sheet" role="dialog">'
         + '<div class="sh"><b>' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）</b><button class="x" onclick="closeDay()" aria-label="閉じる">×</button></div>'
         + '<div class="st ' + s + '">' + st + '</div>'
         + (k.prog[d] ? '<div class="pg">この日のプログラム：<b>' + esc(k.prog[d]) + '</b></div>' : '');
-  if (editable()) {
+  if (editable() && s !== 'full') {
     h += '<label>理由・連絡事項<span>いつもと違うこと（下校時間・お迎え場所・帰り時間など）があればご記入ください</span>'
        + '<textarea id="nt" rows="5" placeholder="例：5時間目までのため15:30下校です" oninput="draft=this.value">' + esc(draft) + '</textarea></label>'
-       + '<button class="primary" onclick="useDay()">' + (s === 'sel' ? 'この内容で更新する' : '利用する') + '</button>'
-       + (s === 'sel' ? '<button class="danger" onclick="cancelDay()">この日をキャンセル（取り消す）</button>' : '');
+       + '<button class="primary" onclick="useDay()">' + (s === 'sel' || s === 'pending' ? 'この内容で更新する' : '利用する') + '</button>'
+       + (s === 'sel' || s === 'pending' ? '<button class="danger" onclick="cancelDay()">この日をキャンセル（取り消す）</button>' : '');
   } else {
     if (s === 'ok') h += '<dl class="dl"><dt>お迎え</dt><dd>' + esc(info.go || '追ってお知らせします') + '</dd><dt>帰り</dt><dd>' + esc(info.back || '追ってお知らせします') + '</dd></dl>';
     if (info.note) h += '<div style="font-size:14px"><span style="font-size:12px;color:#4A525C">理由・連絡事項</span><br>' + esc(info.note) + '</div>';
@@ -197,13 +207,13 @@ function pickMonth(i){ mi = i; open = 0; msg = ''; render(); }
 function openDay(d){ open = d; draft = (K().notes && K().notes[d]) || ''; msg = ''; render(); }
 function closeDay(){ open = 0; render(); }
 function useDay(){
-  const k = K();
+  const k = K(); k.changing = k.submitted; k.dirty[open] = true;
   if (!k.sel.includes(open)) k.sel.push(open);
   k.notes[open] = draft.trim(); if (!k.notes[open]) delete k.notes[open];
   open = 0; render(); queueSave();
 }
 function cancelDay(){
-  const k = K();
+  const k = K(); k.changing = k.submitted; k.dirty[open] = true;
   k.sel = k.sel.filter(x => x !== open); delete k.notes[open];
   msg = M().m + '月' + open + '日の選択を取り消しました'; msgErr = false;
   open = 0; render(); queueSave();
@@ -211,18 +221,24 @@ function cancelDay(){
 function queueSave(){
   clearTimeout(saveTimer);
   const m = M(), k = K();
-  saveTimer = setTimeout(() => call('saveDraft', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes }).catch(e => { msg = '保存に失敗しました：' + (e.message || e); msgErr = true; render(); }), 800);
+  saveTimer = setTimeout(() => {
+    saving = call('saveDraft', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes })
+      .catch(e => { msg = '保存に失敗しました：' + (e.message || e); msgErr = true; render(); })
+      .finally(() => { saving = null; });
+  }, 800);
 }
 async function doSubmit(){
   const m = M(), k = K();
-  if (!confirm(k.name + 'さんの' + m.m + '月の予定を、選択中の' + k.sel.length + '日で申し込みます。\n申し込み後の変更は連絡帳・電話でのお願いになります。よろしいですか？')) return;
+  if (!confirm(k.name + 'さんの' + m.m + '月の予定を、選択中の' + k.sel.length + '日で' + (k.submitted ? '申し込み直します' : '申し込みます') + '。\n' + data.deadline + '日までは、あとから変更できます。よろしいですか？')) return;
   clearTimeout(saveTimer);
   busy = true; render();
+  if (saving) { try { await saving; } catch (e) {} }   // 途中保存が終わってから申し込む
   try {
     const keepKid = ki;
     data = await call('submit', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes });
+    prep();
     ki = keepKid; mi = 1;
-    msg = m.m + '月の予定を申し込みました。確定したらLINEでお知らせします。'; msgErr = false;
+    msg = m.m + '月の予定を' + (k.submitted ? '申し込み直しました。' : '申し込みました。') + '確定したらLINEでお知らせします。'; msgErr = false;
   } catch (e) { msg = '申し込みに失敗しました：' + (e.message || e); msgErr = true; }
   busy = false; render();
 }
