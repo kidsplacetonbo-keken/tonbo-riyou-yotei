@@ -312,7 +312,16 @@ function sheetHtml(){
     if (t) h += '<dl class="dl"><dt>行き</dt><dd>' + esc((t.gT || '--:--') + '　' + (t.g || '')) + '</dd><dt>帰り</dt><dd>' + esc((t.bT || '--:--') + '　' + (t.b || '')) + '</dd></dl>';
     h += timeBoxHtml(d, s);
     if (info.note) h += '<div style="font-size:14px"><span style="font-size:12px;color:#4A525C">理由・連絡事項</span><br>' + esc(info.note) + '</div>';
-    h += '<div class="note">お休みや変更は、連絡帳または電話でお願いします。</div>';
+    if (canAbsent(d, s)) {
+      h += pAsk
+        ? '<div class="tbox" style="background:#FDECEA"><b style="font-size:15px">' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）のお休みの連絡をしますか？</b>'
+          + '<div class="two"><button class="danger" onclick="goAbsent()">はい</button><button class="sub" onclick="pAsk=false;render()">いいえ</button></div>'
+          + '<div class="note" style="margin:0">「はい」を押すと、お休み連絡のフォームが開きます。</div></div>'
+        : '<button class="danger" onclick="pAsk=true;render()">お休みする</button>';
+      h += '<div class="note">そのほかの変更は、連絡帳または電話でお願いします。</div>';
+    } else {
+      h += '<div class="note">お休みや変更は、連絡帳または電話でお願いします。</div>';
+    }
   }
   return h + '</div></div>';
 }
@@ -350,9 +359,24 @@ async function saveTimes(){
 
 function pickKid(i){ ki = i; open = 0; msg = ''; render(); }
 function pickMonth(i){ mi = i; open = 0; msg = ''; render(); }
+// 受付が終わった月・今月の、今日以降の利用日は「お休みする」→ お休み連絡フォームへ
+const ABSENT_FORM = 'https://script.google.com/macros/s/AKfycbwVWUWPMsyeJSd_fp958nZDnio0l_LI19BQVHHm0djSrssx4fEhufCo9MVrwAoVs2r5/exec?page=kesseki';
+let pAsk = false;
+function canAbsent(d, s){
+  const m = M();
+  return !editable() && (s === 'pending' || s === 'ok') && new Date(m.y, m.m - 1, d) >= new Date(new Date().toDateString());
+}
+function goAbsent(){
+  let uid = '';
+  try { uid = (liff.getDecodedIDToken() || {}).sub || ''; } catch (e) {}
+  const url = ABSENT_FORM + '&lineId=' + encodeURIComponent(uid);
+  pAsk = false;
+  try { liff.openWindow({ url: url, external: false }); } catch (e) { location.href = url; }
+}
+
 function openDay(d){
   const k = K();
-  open = d; msg = ''; pErr = '';
+  open = d; msg = ''; pErr = ''; pAsk = false;
   pNote = (k.notes && k.notes[d]) || '';
   pReq = Object.assign({ pick: '', pickT: '', send: '', sendT: '' }, k.req[d] || {});
   pChoice = !k.sel.includes(d) ? 'off' : (k.req[d] ? 'req' : 'use');
