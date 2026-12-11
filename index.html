@@ -75,6 +75,33 @@ textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size
 .fields label{font-size:12px}
 .fields input{border:1px solid #CBD2DB;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;width:100%;min-height:44px}
 .perr{font-size:13px;color:#8C1D18;background:#FDECEA;border-radius:8px;padding:8px 10px}
+.views{display:flex;margin:6px 16px 0;background:#E4E2DB;border-radius:12px;padding:4px}
+.views button{flex:1;min-height:40px;border:none;border-radius:9px;background:transparent;color:#4A525C;font-size:14px;font-weight:500}
+.views button.on{background:#fff;color:#1D232B;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.list{display:flex;flex-direction:column;gap:6px;padding:8px 12px 0}
+.day{position:relative;display:flex;gap:10px;align-items:stretch;width:100%;text-align:left;border:1px solid #DDE1E6;background:#fff;border-radius:12px;padding:10px 12px;color:#1D232B;font-family:inherit}
+.day.usual::before{content:"";position:absolute;top:0;left:0;border-top:12px solid #2458A6;border-right:12px solid transparent;border-top-left-radius:11px}
+.day .dt{width:38px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #E4E2DB;padding-right:8px}
+.day .dt b{font-size:20px;line-height:1.1}.day .dt span{font-size:12px;color:#4A525C}
+.day.sat .dt span,.day.sat .dt b{color:#2458A6}
+.day .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid transparent}
+.chip.ok{background:#2458A6;color:#fff}.chip.pending{border-color:#2458A6;color:#1B4488}
+.chip.off{background:#EEEDE8;color:#4A525C}.chip.req{background:#E6F4F1;color:#14524A;border-color:#1F7A6D}
+.chip.full{background:#FFF3E6;color:#8A3F00;border:1px dashed #C25E0A}.chip.prog{background:#FFF3E6;color:#8A3F00}
+.chip.chg{background:#FCE5CD;color:#7A3B00}
+.tm{font-size:14px;display:flex;gap:6px}.tm i{font-style:normal;font-size:11px;color:#fff;background:#6F757C;border-radius:4px;padding:1px 5px;align-self:center}
+.tm b{font-variant-numeric:tabular-nums}
+.day.dim{background:#FAFAF8;color:#6F757C}.day.dim .bd{justify-content:center;font-size:13px}
+.day.closed{background:#EEEDE8;border-color:#EEEDE8;color:#5F656C;padding:6px 12px}
+.day.closed .dt b{font-size:15px}
+.day.offd .tm{display:none}
+.cell .t{font-size:10px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tbox{background:#F3F6FB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.tbox .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbox input{border:1px solid #CBD2DB;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;width:100%;min-height:44px}
+.sub{min-height:44px;border:1.5px solid #2458A6;border-radius:12px;background:#fff;color:#1B4488;font-size:15px;font-weight:700}
 </style>
 </head>
 <body>
@@ -147,19 +174,33 @@ async function start(){
   }
 }
 
+let view = 'list';   // 'list'（一覧）または 'grid'（カレンダー）
 function dayState(d){
   const k = K();
   if (k.closed.includes(d)) return 'closed';
-  if (k.days[d] && k.days[d].st === 'full') return 'full';
+  const info = k.days[d];
+  if (info && info.st === 'full') return 'full';
   if (editable()) {
     if (!k.sel.includes(d)) return k.usual.includes(d) ? 'offu' : '';
-    if (k.req[d]) return (k.submitted && (k.applied || []).includes(d) && !k.dirty[d]) ? 'pending' : 'req';
-    // 申し込み済みで、選び直していない日は「申込済」
-    return (k.submitted && (k.applied || []).includes(d) && !k.dirty[d]) ? 'pending' : 'sel';
+    const pend = k.submitted && (k.applied || []).includes(d) && !k.dirty[d];
+    if (k.req[d] || !k.usual.includes(d)) return pend ? 'pending' : 'req';
+    return pend ? 'pending' : 'sel';     // 申し込み済みで選び直していない日は「申込済」
   }
-  return k.days[d] ? k.days[d].st : '';
+  if (!info) return '';
+  return info.st === 'off' ? 'offd' : info.st;
 }
-const BADGE = { closed:'休', sel:'利用', req:'希望', offu:'お休み', pending:'申込済', ok:'確定', full:'利用不可' };
+// 表示用のラベル（「利用」の文字は出さない）
+const CHIP = { pending:'申込済', ok:'確定', full:'定員超過', offu:'お休み', offd:'お休み', req:'利用希望' };
+// 「17時帰り」→「17:00」
+function hm(t){ const m = String(t || '').match(/(\d{1,2})\s*[時:：]\s*(\d{1,2})?/); return m ? ('0' + m[1]).slice(-2) + ':' + ('0' + (m[2] || '0')).slice(-2) : ''; }
+// その日の行き・帰り（利用希望の入力中ならその内容、なければチェック表の内容）
+function times(d){
+  const k = K(), r = k.req[d], info = k.days[d];
+  if (r && (editable() && k.dirty[d] || !info || !info.row)) return { gT: r.pickT, g: r.pick, bT: r.sendT, b: r.send };
+  if (!info || !info.row) return null;
+  return { gT: info.pickT, g: [info.pick, info.pickN].filter(Boolean).join(' '), bT: info.sendT || hm(info.sendN), b: info.send };
+}
+function used(s){ return s === 'sel' || s === 'req' || s === 'pending' || s === 'ok'; }
 
 function render(){
   const m = M(), k = K();
@@ -169,35 +210,73 @@ function render(){
      + '<div class="c"><b>' + m.label + '</b><span class="tag' + (editable() ? ' in' : '') + '">'
      + (editable() ? (k.submitted && !k.changing ? '申し込み済み（' + data.deadline + '日まで変更できます）' : k.changing ? '変更中（まだ申し込み直していません）' : '利用希望の受付中（' + data.deadline + '日まで）') : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
      + '<button class="arrow" onclick="pickMonth(1)" ' + (mi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
-  h += '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
-  for (let i = 0; i < m.first; i++) h += '<div></div>';
-  for (let d = 1; d <= m.daysIn; d++) {
-    const s = dayState(d), w = (m.first + d - 1) % 7, u = editable() && k.usual.includes(d) && s !== 'closed';
-    h += '<button class="cell ' + s + (u ? ' usual' : '') + (w === 6 ? ' sat' : '') + '" ' + (s === 'closed' ? 'disabled' : 'onclick="openDay(' + d + ')"')
-       + ' aria-label="' + m.m + '月' + d + '日 ' + (u ? 'いつもの利用日 ' : '') + (BADGE[s] || '') + '"><span class="n">' + d + '</span><span class="b">' + (BADGE[s] || '') + '</span><span class="p">' + esc(k.prog[d] || '') + '</span></button>';
-  }
-  h += '</div><div class="legend">';
-  if (editable()) h += '<span><i style="border-top:12px solid #2458A6;border-right:12px solid transparent;width:0;height:0;border-radius:0"></i>いつもの利用日</span>'
-     + '<span><i style="background:#FFF6CC;border:2px solid #B08900"></i>利用</span><span><i style="background:#E6F4F1;border:2px solid #1F7A6D"></i>利用希望</span>'
-     + '<span><i style="border:1.5px dashed #8A9099"></i>お休み</span><span><i style="border:2px solid #2458A6"></i>申込済</span>';
-  else h += '<span><i style="border:2px solid #2458A6"></i>申込済</span><span><i style="background:#2458A6"></i>確定</span>';
-  h += '<span><i style="background:#FFF3E6;border:1.5px dashed #C25E0A"></i>利用不可</span>'
-     + '<span><i style="background:#E4E2DB"></i>休業日</span><span style="color:#A04A00;font-weight:700">オレンジ文字＝プログラム</span></div>';
+  h += '<div class="views"><button class="' + (view === 'list' ? 'on' : '') + '" onclick="setView(\'list\')">一覧で見る</button><button class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')">カレンダーで見る</button></div>';
+  h += view === 'list' ? listHtml() : gridHtml();
+  h += '<div class="legend"><span><i style="border-top:12px solid #2458A6;border-right:12px solid transparent;width:0;height:0;border-radius:0"></i>いつもの利用日</span>'
+     + (editable() ? '<span><i style="background:#FFF6CC;border:2px solid #B08900"></i>利用</span><span><i style="background:#E6F4F1;border:2px solid #1F7A6D"></i>利用希望</span>' : '')
+     + '<span><i style="border:2px solid #2458A6"></i>申込済</span><span><i style="background:#2458A6"></i>確定</span>'
+     + '<span><i style="background:#FFF3E6;border:1.5px dashed #C25E0A"></i>定員超過</span><span><i style="background:#E4E2DB"></i>休業日</span></div>';
   h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
   if (editable()) {
-    const nReq = k.sel.filter(d => k.req[d]).length;
+    const nReq = k.sel.filter(d => k.req[d] || !k.usual.includes(d)).length;
     h += '<div class="row"><div>利用 <b>' + k.sel.length + '</b> 日' + (nReq ? '<br><span style="font-size:11px">（うち利用希望 ' + nReq + '日）</span>' : '') + '</div><button class="primary" style="margin-left:auto" onclick="doSubmit()" ' + (busy ? 'disabled' : '') + '>' + (k.submitted ? 'この内容で申し込み直す' : 'この内容で申し込む') + '</button></div>'
        + '<div class="note">' + (k.submitted
-           ? '申し込み済みです。' + data.deadline + '日までは、日付を選び直して「この内容で申し込み直す」を押すと変更できます。'
-           : '左上に印がある日が「いつもの利用日」です。最初は「利用」になっています。お休みにする日や、追加で使いたい日を押して選び、最後に「この内容で申し込む」を押してください。') + '事業所で確定すると青色に変わります。</div>';
+           ? '申し込み済みです。' + data.deadline + '日までは、日付を押して選び直し「この内容で申し込み直す」を押すと変更できます。'
+           : '左上に印がある日が「いつもの利用日」です。お休みにする日や、追加で使いたい日を押して選び、最後に「この内容で申し込む」を押してください。') + '送迎時間が違うときは、その日を押して直せます。</div>';
   } else {
     const v = Object.values(k.days);
     h += '<div class="row"><div>申込済 <b>' + v.filter(x => x.st === 'pending').length + '</b> 日</div><div>確定 <b>' + v.filter(x => x.st === 'ok').length + '</b> 日</div></div>'
-       + '<div class="note">お迎え時間は予定時刻です。お休みや変更は、連絡帳または電話でお知らせください。</div>';
+       + '<div class="note">送迎時間は予定時刻です。違っているときは、その日を押して正しい時間に直せます。お休みは連絡帳または電話でお知らせください。</div>';
   }
   h += '</div>' + (open ? sheetHtml() : '');
   document.getElementById('app').innerHTML = h;
 }
+
+function listHtml(){
+  const m = M(), k = K();
+  let h = '<div class="list">';
+  for (let d = 1; d <= m.daysIn; d++) {
+    const s = dayState(d), w = (m.first + d - 1) % 7, u = k.usual.includes(d) && s !== 'closed';
+    const dt = '<div class="dt"><b>' + d + '</b><span>' + DOWS[w] + '</span></div>';
+    if (s === 'closed') { h += '<div class="day closed">' + dt + '<div class="bd" style="justify-content:center;font-size:13px">休業日</div></div>'; continue; }
+    const chips = (CHIP[s] ? '<span class="chip ' + (s === 'offu' ? 'off' : s === 'offd' ? 'off' : s) + '">' + CHIP[s] + '</span>' : '')
+                + (k.days[d] && k.days[d].chg ? '<span class="chip chg">時間変更</span>' : '')
+                + (k.prog[d] ? '<span class="chip prog">' + esc(k.prog[d]) + '</span>' : '');
+    const t = used(s) ? times(d) : null;
+    let body;
+    if (t) {
+      body = (chips ? '<div class="chips">' + chips + '</div>' : '')
+           + '<div class="tm"><i>行き</i><b>' + esc(t.gT || '--:--') + '</b><span>' + esc(t.g || '') + '</span></div>'
+           + '<div class="tm"><i>帰り</i><b>' + esc(t.bT || '--:--') + '</b><span>' + esc(t.b || '') + '</span></div>';
+    } else if (used(s)) {
+      body = (chips ? '<div class="chips">' + chips + '</div>' : '') + '<div class="tm" style="font-size:12px;color:#4A525C">送迎時間は申し込み後に表示されます</div>';
+    } else {
+      body = (chips ? '<div class="chips">' + chips + '</div>' : '') + (s === '' ? '<span>' + (editable() ? 'ご利用なし（押すと利用希望を出せます）' : 'ご利用なし') + '</span>' : '');
+    }
+    const cls = used(s) ? '' : (s === 'full' || s === 'offu' || s === 'offd' || s === '') ? ' dim' : '';
+    h += '<button class="day' + cls + (u ? ' usual' : '') + (w === 6 ? ' sat' : '') + '" onclick="openDay(' + d + ')">' + dt + '<div class="bd">' + body + '</div></button>';
+  }
+  return h + '</div>';
+}
+
+function gridHtml(){
+  const m = M(), k = K();
+  let h = '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
+  for (let i = 0; i < m.first; i++) h += '<div></div>';
+  for (let d = 1; d <= m.daysIn; d++) {
+    const s = dayState(d), w = (m.first + d - 1) % 7, u = k.usual.includes(d) && s !== 'closed';
+    const t = used(s) ? times(d) : null;
+    const cls = s === 'offd' ? 'offu' : s;
+    const label = s === 'closed' ? '休' : (CHIP[s] && s !== 'pending' && s !== 'ok' && s !== 'req') ? CHIP[s] : '';
+    h += '<button class="cell ' + cls + (u ? ' usual' : '') + (w === 6 ? ' sat' : '') + '" ' + (s === 'closed' ? 'disabled' : 'onclick="openDay(' + d + ')"')
+       + ' aria-label="' + m.m + '月' + d + '日 ' + (CHIP[s] || '') + '"><span class="n">' + d + '</span>'
+       + (label ? '<span class="b">' + label + '</span>' : '')
+       + (t ? '<span class="t">' + esc(t.gT || '') + '</span><span class="t">' + esc(t.bT || '') + '</span>' : '')
+       + '<span class="p">' + esc(k.prog[d] || '') + '</span></button>';
+  }
+  return h + '</div>';
+}
+function setView(v){ view = v; render(); }
 
 // ポップアップの入力中の値
 let pChoice = 'use', pNote = '', pReq = {}, pErr = '';
@@ -210,7 +289,7 @@ function sheetHtml(){
     h += '<div class="st ' + (isUsual ? 'pending' : '') + '">' + (isUsual ? 'いつもの利用日です' : 'いつもの利用日ではありません') + (s === 'pending' ? '（申込済み）' : '') + '</div>'
        + (k.prog[d] ? '<div class="pg">この日のプログラム：<b>' + esc(k.prog[d]) + '</b></div>' : '');
     const opts = isUsual ? [['use', '利用する'], ['off', 'お休みする']]
-                         : [['use', '利用する（いつもと同じ送迎）'], ['req', '利用希望を出す（送迎を入力）'], ['off', '利用しない']];
+                         : [['req', '利用希望を出す（送迎を入力）'], ['off', '利用しない']];
     h += '<div class="choices">' + opts.map(o => '<button class="choice' + (pChoice === o[0] ? ' on' : '') + '" onclick="setChoice(\'' + o[0] + '\')">' + (pChoice === o[0] ? '● ' : '○ ') + o[1] + '</button>').join('') + '</div>';
     if (pChoice === 'req') {
       h += '<div class="fields">'
@@ -221,18 +300,52 @@ function sheetHtml(){
          + '</div>';
     }
     const noteLabel = pChoice === 'off' ? (isUsual ? 'お休みの理由・連絡事項' : '連絡事項') : pChoice === 'req' ? '備考' : '理由・連絡事項';
-    h += '<label>' + noteLabel + '<span>' + (pChoice === 'off' ? '必要があればご記入ください' : 'いつもと違うこと（下校時間・お迎え場所など）があればご記入ください') + '</span>'
+    h += timeBoxHtml(d, s)
+       + '<label>' + noteLabel + '<span>' + (pChoice === 'off' ? '必要があればご記入ください' : 'いつもと違うこと（下校時間・お迎え場所など）があればご記入ください') + '</span>'
        + '<textarea rows="3" oninput="pNote=this.value">' + esc(pNote) + '</textarea></label>'
        + (pErr ? '<div class="perr">' + esc(pErr) + '</div>' : '')
        + '<button class="primary" onclick="decide()">この内容で決定</button>';
   } else {
-    const st = { pending:'申込済み（事業所の確定待ち）', ok:'利用確定', full:'定員超過のため、この日はご利用いただけません' }[s] || 'この日のご利用予定はありません';
+    const st = { pending:'申込済み（事業所の確定待ち）', ok:'利用確定', full:'定員超過のため、この日はご利用いただけません', closed:'休業日です', offd:'お休みです' }[s] || 'この日のご利用予定はありません';
     h += '<div class="st ' + s + '">' + st + '</div>' + (k.prog[d] ? '<div class="pg">この日のプログラム：<b>' + esc(k.prog[d]) + '</b></div>' : '');
-    if (s === 'ok') h += '<dl class="dl"><dt>お迎え</dt><dd>' + esc(info.go || '追ってお知らせします') + '</dd><dt>帰り</dt><dd>' + esc(info.back || '追ってお知らせします') + '</dd></dl>';
+    const t = used(s) ? times(d) : null;
+    if (t) h += '<dl class="dl"><dt>行き</dt><dd>' + esc((t.gT || '--:--') + '　' + (t.g || '')) + '</dd><dt>帰り</dt><dd>' + esc((t.bT || '--:--') + '　' + (t.b || '')) + '</dd></dl>';
+    h += timeBoxHtml(d, s);
     if (info.note) h += '<div style="font-size:14px"><span style="font-size:12px;color:#4A525C">理由・連絡事項</span><br>' + esc(info.note) + '</div>';
     h += '<div class="note">お休みや変更は、連絡帳または電話でお願いします。</div>';
   }
   return h + '</div></div>';
+}
+
+// 送迎時間を直す欄：チェック表に行があり、利用する日で、今日以降の日だけ
+let tPick = '', tSend = '';
+function canFixTime(d, s){
+  const m = M(), k = K(), info = k.days[d];
+  if (!info || !info.row || !used(s) || (editable() && !k.sel.includes(d))) return false;
+  return new Date(m.y, m.m - 1, d) >= new Date(new Date().toDateString());
+}
+function timeBoxHtml(d, s){
+  if (!canFixTime(d, s)) return '';
+  return '<div class="tbox"><b style="font-size:14px">送迎時間が違うときは、正しい時間に直してください</b>'
+    + '<div class="two"><label>行き（お迎え）の時間<input type="time" value="' + esc(tPick) + '" oninput="tPick=this.value"></label>'
+    + '<label>帰りの時間<input type="time" value="' + esc(tSend) + '" oninput="tSend=this.value"></label></div>'
+    + '<button class="sub" onclick="saveTimes()" ' + (busy ? 'disabled' : '') + '>この時間に直す</button></div>';
+}
+async function saveTimes(){
+  const m = M(), k = K(), d = open, t = times(d) || {};
+  if (tPick === (t.gT || '') && tSend === (t.bT || '')) { pErr = '時間が変わっていません。'; render(); return; }
+  if (!confirm(m.m + '月' + d + '日の送迎時間を\n行き ' + (tPick || '未定') + '／帰り ' + (tSend || '未定') + '\nに直します。よろしいですか？')) return;
+  busy = true; render();
+  try {
+    const keepKid = ki, keepMonth = mi, keepDirty = data.months.map(mm => mm.kids.map(kk => ({ dirty: kk.dirty, sel: kk.sel, req: kk.req, notes: kk.notes, changing: kk.changing })));
+    data = await call('updateTimes', { ym: m.ym, name: k.name, room: k.room, day: d, pickT: tPick, sendT: tSend });
+    prep();
+    // 申し込み前に選んでいた内容は消さずに戻す
+    data.months.forEach((mm, i) => mm.kids.forEach((kk, j) => { if (mm.input && keepDirty[i] && keepDirty[i][j]) Object.assign(kk, keepDirty[i][j]); }));
+    ki = keepKid; mi = keepMonth; open = 0;
+    msg = m.m + '月' + d + '日の送迎時間を直しました。'; msgErr = false;
+  } catch (e) { pErr = '時間を直せませんでした：' + (e.message || e); }
+  busy = false; render();
 }
 
 function pickKid(i){ ki = i; open = 0; msg = ''; render(); }
@@ -243,7 +356,9 @@ function openDay(d){
   pNote = (k.notes && k.notes[d]) || '';
   pReq = Object.assign({ pick: '', pickT: '', send: '', sendT: '' }, k.req[d] || {});
   pChoice = !k.sel.includes(d) ? 'off' : (k.req[d] ? 'req' : 'use');
+  const t0 = times(d) || {}; tPick = t0.gT || ''; tSend = t0.bT || '';
   if (pChoice === 'req' && k.usual.includes(d)) pChoice = 'use';
+  if (pChoice === 'use' && !k.usual.includes(d)) pChoice = 'req';   // いつもの利用日でない日は「利用希望」で入力
   render();
 }
 function closeDay(){ open = 0; render(); }
