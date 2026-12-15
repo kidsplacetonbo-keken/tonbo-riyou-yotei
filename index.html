@@ -131,7 +131,7 @@ async function call(action, params){
 function prep(){ data.months.forEach(m => m.kids.forEach(k => { k.dirty = {}; k.req = k.req || {}; k.usual = k.usual || []; k.notes = k.notes || {}; })); }
 function M(){ return data.months[mi]; }
 function K(){ return M().kids[ki]; }
-function editable(){ return M().input; }
+function editable(){ return M().input && !K().locked; }
 
 // ログインし直す（無限ループを防ぐため、1分以内の2回目はしない）
 function refreshLogin(){
@@ -208,7 +208,7 @@ function render(){
     '<button class="kid' + (i === ki ? ' on' : '') + '" onclick="pickKid(' + i + ')">' + esc(x.name) + '<span>' + esc(x.room) + '</span></button>').join('') + '</div>';
   h += '<div class="mon"><button class="arrow" onclick="pickMonth(0)" ' + (mi === 0 ? 'disabled' : '') + ' aria-label="前の月">‹</button>'
      + '<div class="c"><b>' + m.label + '</b><span class="tag' + (editable() ? ' in' : '') + '">'
-     + (editable() ? (k.submitted && !k.changing ? '申し込み済み（' + data.deadline + '日まで変更できます）' : k.changing ? '変更中（まだ申し込み直していません）' : '利用希望の受付中（' + data.deadline + '日まで）') : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
+     + (M().input && k.locked ? '確定済み（変更は連絡帳・電話で）' : editable() ? (k.submitted && !k.changing ? '申し込み済み（' + data.deadline + '日まで変更できます）' : k.changing ? '変更中（まだ申し込み直していません）' : '利用希望の受付中（' + data.deadline + '日まで）') : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
      + '<button class="arrow" onclick="pickMonth(1)" ' + (mi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
   h += '<div class="views"><button class="' + (view === 'list' ? 'on' : '') + '" onclick="setView(\'list\')">一覧で見る</button><button class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')">カレンダーで見る</button></div>';
   h += view === 'list' ? listHtml() : gridHtml();
