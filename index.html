@@ -200,9 +200,24 @@ const CHIP = { pending:'申込済', ok:'確定', full:'定員超過', offu:'お�
 // 「17時帰り」→「17:00」
 function hm(t){ const m = String(t || '').match(/(\d{1,2})\s*[時:：]\s*(\d{1,2})?/); return m ? ('0' + m[1]).slice(-2) + ':' + ('0' + (m[2] || '0')).slice(-2) : ''; }
 // その日の行き・帰り（利用希望の入力中ならその内容、なければチェック表の内容）
+// 時間の入力を「14:40」の形にそろえる（空欄は空欄、読めないときは null）
+function normT(v){
+  v = String(v || '').trim().replace(/[０-９：]/g, c => c === '：' ? ':' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!v) return '';
+  let m = v.match(/^(\d{1,2})\s*[:時]\s*(\d{1,2})?\s*分?$/) || v.match(/^(\d{1,2})(\d{2})$/);
+  if (!m) return null;
+  const hh = Number(m[1]), mm = Number(m[2] || 0);
+  if (hh > 23 || mm > 59) return null;
+  return ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+}
+// その日の「いつもの送迎」（入力欄のうすい文字・空欄のときに使う内容）
+function defOf(d){
+  const f = (K().defInfo || {})[d] || {};
+  return { pick: f.pick || '', pickT: f.pickT || '', send: f.send || '', sendT: f.sendT || hm(f.sendN) || '' };
+}
 function times(d){
   const k = K(), r = k.req[d], info = k.days[d];
-  if (r && (editable() && k.dirty[d] || !info || !info.row)) return { gT: r.pickT, g: r.pick, bT: r.sendT, b: r.send };
+  if (r && (editable() && k.dirty[d] || !info || !info.row)) { const f = defOf(d); return { gT: r.pickT || f.pickT, g: r.pick || f.pick, bT: r.sendT || f.sendT, b: r.send || f.send }; }
   if (!info || !info.row) return k.usual.includes(d) ? usualTimes(d) : null;
   return { gT: info.pickT, g: [info.pick, info.pickN].filter(Boolean).join(' '), bT: info.sendT || hm(info.sendN), b: info.send };
 }
@@ -313,11 +328,13 @@ function sheetHtml(){
                          : [['req', '利用希望を出す（送迎を入力）'], ['off', '利用しない']];
     h += '<div class="choices">' + opts.map(o => '<button class="choice' + (pChoice === o[0] ? ' on' : '') + '" onclick="setChoice(\'' + o[0] + '\')">' + (pChoice === o[0] ? '● ' : '○ ') + o[1] + '</button>').join('') + '</div>';
     if (pChoice === 'req') {
-      h += '<div class="fields">'
-         + '<label>お迎え場所<input value="' + esc(pReq.pick || '') + '" placeholder="例：〇〇小 北門" oninput="pReq.pick=this.value"></label>'
-         + '<label>お迎え時間<input type="time" value="' + esc(pReq.pickT || '') + '" oninput="pReq.pickT=this.value"></label>'
-         + '<label>帰りの送り場所<input value="' + esc(pReq.send || '') + '" placeholder="例：自宅" oninput="pReq.send=this.value"></label>'
-         + '<label>帰りの時間<input type="time" value="' + esc(pReq.sendT || '') + '" oninput="pReq.sendT=this.value"></label>'
+      const df = defOf(d);
+      h += '<div style="font-size:12px;color:#4A525C">うすい文字はいつもの送迎です。違うときだけ入力してください（空欄ならいつもの内容になります）。時間は「1440」や「14:40」のように入れられます。</div>'
+         + '<div class="fields">'
+         + '<label>お迎え場所<input value="' + esc(pReq.pick || '') + '" placeholder="' + esc(df.pick || '例：〇〇小 北門') + '" oninput="pReq.pick=this.value"></label>'
+         + '<label>お迎え時間<input inputmode="numeric" value="' + esc(pReq.pickT || '') + '" placeholder="' + esc(df.pickT || '例：14:40') + '" oninput="pReq.pickT=this.value"></label>'
+         + '<label>帰りの送り場所<input value="' + esc(pReq.send || '') + '" placeholder="' + esc(df.send || '例：自宅') + '" oninput="pReq.send=this.value"></label>'
+         + '<label>帰りの時間<input inputmode="numeric" value="' + esc(pReq.sendT || '') + '" placeholder="' + esc(df.sendT || '例：17:00') + '" oninput="pReq.sendT=this.value"></label>'
          + '</div>';
     }
     const noteLabel = pChoice === 'off' ? (isUsual ? 'お休みの理由・連絡事項' : '連絡事項') : pChoice === 'req' ? '備考' : '理由・連絡事項';
@@ -410,7 +427,11 @@ function closeDay(){ open = 0; render(); }
 function setChoice(c){ pChoice = c; pErr = ''; render(); }
 function decide(){
   const k = K(), d = open;
-  if (pChoice === 'req' && !(pReq.pick || pReq.pickT || pReq.send || pReq.sendT)) { pErr = 'お迎えや帰りの場所・時間を入力してください。'; render(); return; }
+  if (pChoice === 'req') {
+    const a = normT(pReq.pickT), b = normT(pReq.sendT);
+    if (a === null || b === null) { pErr = '時間は「14:40」や「1440」のように入れてください。'; render(); return; }
+    pReq.pickT = a; pReq.sendT = b;
+  }
   k.changing = k.submitted; k.dirty[d] = true;
   if (pChoice === 'off') { k.sel = k.sel.filter(x => x !== d); delete k.req[d]; }
   else {
