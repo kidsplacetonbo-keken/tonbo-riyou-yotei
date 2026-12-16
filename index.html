@@ -595,37 +595,11 @@ async function sSubmit(){
   busy = false; render();
 }
 
-/* ---------------- 職員の初回登録 ---------------- */
-let regCode = '', regNames = null, regErr = '';
+/* ---------------- 登録されていないとき ---------------- */
 function renderRegister(){
-  let h = '<div class="reg">';
-  if (!regNames) {
-    h += '<div style="font-size:14px;line-height:1.7">まだ登録されていません。<br>保護者の方は、事業所にお問い合わせください。</div>'
-       + '<div style="font-size:14px;font-weight:700;margin-top:10px">職員の方はこちら</div>'
-       + '<input type="password" placeholder="職員パスコード" value="' + esc(regCode) + '" oninput="regCode=this.value">'
-       + '<button class="primary" onclick="regNext()" ' + (busy ? 'disabled' : '') + '>次へ</button>';
-  } else {
-    h += '<div style="font-size:14px;font-weight:700">自分の名前を選んでください</div>'
-       + regNames.map((n, i) => '<button class="namebtn" onclick="regPick(' + i + ')">' + esc(n) + '</button>').join('')
-       + (regNames.length ? '' : '<div class="note">選べる名前がありません。管理者にお知らせください。</div>');
-  }
-  h += (regErr ? '<div class="perr">' + esc(regErr) + '</div>' : '') + '</div>';
-  document.getElementById('app').innerHTML = h;
-}
-async function regNext(){
-  busy = true; regErr = ''; renderRegister();
-  try { regNames = await call('staffNames', { code: regCode }); } catch (e) { regErr = e.message || String(e); }
-  busy = false; renderRegister();
-}
-async function regPick(i){
-  const n = regNames[i];
-  if (!confirm(n + ' さんとして登録します。よろしいですか？')) return;
-  try {
-    data = await call('registerStaff', { code: regCode, name: n });
-    prep(); mode = data.kids.length ? 'parent' : 'staff';
-    if (data.staff) smi = data.staff.months[1].input ? 1 : 0;
-    render();
-  } catch (e) { regErr = e.message || String(e); renderRegister(); }
+  document.getElementById('app').innerHTML = '<div class="reg"><div style="font-size:15px;line-height:1.8">まだ登録されていません。<br>事業所にお知らせください。</div>'
+    + (data.lineName ? '<div class="note">LINEの名前：' + esc(data.lineName) + '</div>' : '')
+    + '<div class="note">事業所で登録が終わったら、もう一度開いてください。</div></div>';
 }
 
 start();
