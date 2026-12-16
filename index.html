@@ -107,6 +107,16 @@ textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size
 .tbox{background:#F3F6FB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .tbox .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tbox input{border:1px solid #CBD2DB;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;width:100%;min-height:44px}
+.modes{display:flex;gap:6px;padding:10px 16px 0}
+.modes button{flex:1;min-height:40px;border-radius:10px;border:1px solid #CBD2DB;background:#F0EFEA;color:#4A525C;font-size:13px;font-weight:700}
+.modes button.on{background:#1D232B;color:#fff;border-color:#1D232B}
+.who{padding:12px 16px 0;font-size:15px;font-weight:700}
+.who span{font-size:12px;color:#4A525C;font-weight:400;margin-left:6px}
+.day.sin .tm b{color:#1B4488}
+.chip.sin{background:#2458A6;color:#fff}.chip.soff{background:#EEEDE8;color:#4A525C}.chip.snone{border:1px dashed #8A9099;color:#6F757C}
+.reg{padding:20px 16px;display:flex;flex-direction:column;gap:12px}
+.reg input{border:1px solid #CBD2DB;border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+.namebtn{min-height:48px;border-radius:12px;border:1px solid #CBD2DB;background:#fff;font-size:15px;font-weight:700;text-align:left;padding:0 14px}
 .sub{min-height:44px;border:1.5px solid #2458A6;border-radius:12px;background:#fff;color:#1B4488;font-size:15px;font-weight:700}
 </style>
 </head>
@@ -170,9 +180,12 @@ async function start(){
     if (!token) throw new Error('IDトークンが取得できません（LIFFのScopeに openid が入っているか確認）');
     step('③ 予定を読み込んでいます…（初回は少し時間がかかります）');
     data = await withTimeout(call('getInitData'), 120000, 'getInitData');
+    if (data.needRegister) { renderRegister(); return; }
     if (data.error) { document.getElementById('app').innerHTML = '<div class="loading">' + esc(data.error) + '</div>'; return; }
     prep();
-    if (!data.months[1].input) mi = 0;
+    if (data.months.length && !data.months[1].input) mi = 0;
+    mode = data.kids.length ? 'parent' : 'staff';
+    if (data.staff) smi = data.staff.months[1].input ? 1 : 0;
     render();
   } catch (e) {
     if (String(e.message || e).indexOf('ログインの確認') >= 0 && refreshLogin()) return;
@@ -235,8 +248,9 @@ function usualText(d){
 function used(s){ return s === 'sel' || s === 'req' || s === 'pending' || s === 'ok'; }
 
 function render(){
+  if (mode === 'staff') return renderStaff();
   const m = M(), k = K();
-  let h = '<div class="kids">' + data.kids.map((x, i) =>
+  let h = modeBar() + '<div class="kids">' + data.kids.map((x, i) =>
     '<button class="kid' + (i === ki ? ' on' : '') + '" onclick="pickKid(' + i + ')">' + esc(x.name) + '<span>' + esc(x.room) + '</span></button>').join('') + '</div>';
   h += '<div class="mon"><button class="arrow" onclick="pickMonth(0)" ' + (mi === 0 ? 'disabled' : '') + ' aria-label="前の月">‹</button>'
      + '<div class="c"><b>' + m.label + '</b><span class="tag' + (editable() ? ' in' : '') + '">'
@@ -467,6 +481,153 @@ async function doSubmit(){
   } catch (e) { msg = '申し込みに失敗しました：' + (e.message || e); msgErr = true; }
   busy = false; render();
 }
+/* ======================== 職員の勤務予定 ======================== */
+let mode = 'parent', smi = 1, sOpen = 0, sW = '', sS = '', sE = '', sN = '', sErr = '', sSaveTimer = null, sSaving = null;
+function modeBar(){
+  if (!(data.staff && data.kids && data.kids.length)) return '';
+  return '<div class="modes"><button class="' + (mode === 'parent' ? 'on' : '') + '" onclick="setMode(\'parent\')">保護者として</button><button class="' + (mode === 'staff' ? 'on' : '') + '" onclick="setMode(\'staff\')">職員の勤務予定</button></div>';
+}
+function setMode(v){ mode = v; open = 0; sOpen = 0; msg = ''; render(); }
+function SM(){ return data.staff.months[smi]; }
+// その日の内容（受付中の月は入力中の内容、それ以外はチェック表の内容）
+function sEntry(d){ const m = SM(); return m.input ? (m.entries[d] || null) : (m.sheet[d] || null); }
+function sLine(x){
+  if (!x) return '';
+  if (x.w === 'off') return 'お休み';
+  return '出勤 ' + (x.s || '--:--') + '〜' + (x.e || '--:--');
+}
+function renderStaff(){
+  const m = SM(), st = data.staff;
+  let h = modeBar() + '<div class="who">' + esc(st.name) + '<span>' + esc(st.role || '') + '</span></div>';
+  h += '<div class="mon"><button class="arrow" onclick="smi=0;sOpen=0;msg=\'\';render()" ' + (smi === 0 ? 'disabled' : '') + ' aria-label="前の月">‹</button>'
+     + '<div class="c"><b>' + m.label + '</b><span class="tag' + (m.input ? ' in' : '') + '">'
+     + (m.input ? (m.status === '提出済' ? '提出済み（' + st.deadline + '日まで変更できます）' : m.status === '変更中' ? '変更中（まだ提出し直していません）' : '勤務希望の受付中（' + st.deadline + '日まで）') : smi === 1 ? '受付は終了しました' : '今月の勤務予定')
+     + '</span></div><button class="arrow" onclick="smi=1;sOpen=0;msg=\'\';render()" ' + (smi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
+  h += '<div class="list">';
+  let nIn = 0, nOff = 0, nNone = 0;
+  for (let d = 1; d <= m.daysIn; d++) {
+    const w = (m.first + d - 1) % 7;
+    const dt = '<div class="dt"><b>' + d + '</b><span>' + DOWS[w] + '</span></div>';
+    if (m.closed.includes(d)) { h += '<div class="day closed">' + dt + '<div class="bd" style="justify-content:center;font-size:13px">休業日</div></div>'; continue; }
+    const x = sEntry(d);
+    if (!x) nNone++; else if (x.w === 'in') nIn++; else nOff++;
+    const chip = !x ? '<span class="chip snone">' + (m.input ? '未入力' : '予定なし') + '</span>' : x.w === 'in' ? '<span class="chip sin">出勤</span>' : '<span class="chip soff">お休み</span>';
+    let body = '<div class="chips">' + chip + '</div>';
+    if (x && x.w === 'in') body += '<div class="tm"><i>時間</i><b>' + esc((x.s || '--:--') + '〜' + (x.e || '--:--')) + '</b></div>';
+    if (x && x.n) body += '<div class="usualline">' + esc(x.n) + '</div>';
+    h += '<button class="day' + (x && x.w === 'in' ? ' sin' : !x || x.w === 'off' ? ' dim' : '') + (w === 6 ? ' sat' : '') + '" ' + (m.input ? 'onclick="sOpenDay(' + d + ')"' : '') + '>' + dt + '<div class="bd">' + body + '</div></button>';
+  }
+  h += '</div>';
+  h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
+  h += '<div class="row"><div>出勤 <b>' + nIn + '</b></div><div>お休み <b>' + nOff + '</b></div>' + (m.input ? '<div>未入力 <b>' + nNone + '</b></div>' : '') + '</div>';
+  if (m.input) {
+    h += '<div class="row" style="margin-top:8px">'
+       + (nNone ? '<button class="sub" style="flex:1" onclick="sFillOff()">未入力を全部お休みにする</button>' : '')
+       + '<button class="primary" style="flex:1" onclick="sSubmit()" ' + (busy ? 'disabled' : '') + '>' + (m.status ? 'この内容で提出し直す' : 'この内容で提出') + '</button></div>'
+       + '<div class="note">日付を押して「出勤」か「お休み」を選び、出勤の日は時間を入れてください。最後に「提出」を押すとチェック表に入ります。' + data.staff.deadline + '日までは何度でも直せます。</div>';
+  } else {
+    h += '<div class="note">チェック表に入っている勤務予定です。変更は管理者にご連絡ください。</div>';
+  }
+  h += '</div>' + (sOpen ? sSheetHtml() : '');
+  document.getElementById('app').innerHTML = h;
+}
+function sSheetHtml(){
+  const m = SM(), d = sOpen;
+  let h = '<div class="ov" onclick="if(event.target===this){sOpen=0;render()}"><div class="sheet" role="dialog">'
+        + '<div class="sh"><b>' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）</b><button class="x" onclick="sOpen=0;render()" aria-label="閉じる">×</button></div>';
+  const opts = [['in', '出勤'], ['off', 'お休み'], ['', '未入力に戻す']];
+  h += '<div class="choices">' + opts.map(o => '<button class="choice' + (sW === o[0] ? ' on' : '') + '" onclick="sW=\'' + o[0] + '\';sErr=\'\';render()">' + (sW === o[0] ? '● ' : '○ ') + o[1] + '</button>').join('') + '</div>';
+  if (sW === 'in') {
+    h += '<div class="fields">'
+       + '<label>出勤時間<input inputmode="numeric" value="' + esc(sS) + '" placeholder="例：10:00" oninput="sS=this.value"></label>'
+       + '<label>退勤時間<input inputmode="numeric" value="' + esc(sE) + '" placeholder="例：18:00" oninput="sE=this.value"></label></div>'
+       + '<div style="font-size:12px;color:#4A525C">時間は「1000」や「10:00」のように入れられます。わからなければ空欄でも大丈夫です。</div>';
+  }
+  if (sW) h += '<label>備考<textarea rows="3" oninput="sN=this.value" placeholder="例：昼から／17時以降は送迎可">' + esc(sN) + '</textarea></label>';
+  h += (sErr ? '<div class="perr">' + esc(sErr) + '</div>' : '') + '<button class="primary" onclick="sDecide()">この内容で決定</button>';
+  return h + '</div></div>';
+}
+function sOpenDay(d){
+  const x = SM().entries[d];
+  sOpen = d; sErr = ''; msg = '';
+  sW = x ? x.w : ''; sS = x ? x.s : ''; sE = x ? x.e : ''; sN = x ? x.n : '';
+  render();
+}
+function sDecide(){
+  const m = SM(), d = sOpen;
+  if (!sW) delete m.entries[d];
+  else {
+    const a = sW === 'in' ? normT(sS) : '', b = sW === 'in' ? normT(sE) : '';
+    if (a === null || b === null) { sErr = '時間は「10:00」や「1000」のように入れてください。'; render(); return; }
+    m.entries[d] = { w: sW, s: a, e: b, n: sN.trim() };
+  }
+  if (m.status === '提出済') m.status = '変更中';
+  sOpen = 0; render(); sQueueSave();
+}
+function sFillOff(){
+  const m = SM();
+  for (let d = 1; d <= m.daysIn; d++) if (!m.closed.includes(d) && !m.entries[d]) m.entries[d] = { w: 'off', s: '', e: '', n: '' };
+  if (m.status === '提出済') m.status = '変更中';
+  render(); sQueueSave();
+}
+function sQueueSave(){
+  clearTimeout(sSaveTimer);
+  const m = SM();
+  sSaveTimer = setTimeout(() => {
+    sSaving = call('staffSaveDraft', { ym: m.ym, entries: m.entries })
+      .catch(e => { msg = '保存に失敗しました：' + (e.message || e); msgErr = true; render(); })
+      .finally(() => { sSaving = null; });
+  }, 800);
+}
+async function sSubmit(){
+  const m = SM();
+  let none = 0;
+  for (let d = 1; d <= m.daysIn; d++) if (!m.closed.includes(d) && !m.entries[d]) none++;
+  if (!confirm(m.m + '月の勤務希望を提出します。' + (none ? '\n未入力の日が' + none + '日あります（チェック表は変わりません）。' : '') + '\nよろしいですか？')) return;
+  clearTimeout(sSaveTimer);
+  busy = true; render();
+  if (sSaving) { try { await sSaving; } catch (e) {} }
+  try {
+    data = await call('staffSubmit', { ym: m.ym, entries: m.entries });
+    prep(); mode = 'staff'; smi = 1;
+    msg = m.m + '月の勤務希望を提出しました。'; msgErr = false;
+  } catch (e) { msg = '提出できませんでした：' + (e.message || e); msgErr = true; }
+  busy = false; render();
+}
+
+/* ---------------- 職員の初回登録 ---------------- */
+let regCode = '', regNames = null, regErr = '';
+function renderRegister(){
+  let h = '<div class="reg">';
+  if (!regNames) {
+    h += '<div style="font-size:14px;line-height:1.7">まだ登録されていません。<br>保護者の方は、事業所にお問い合わせください。</div>'
+       + '<div style="font-size:14px;font-weight:700;margin-top:10px">職員の方はこちら</div>'
+       + '<input type="password" placeholder="職員パスコード" value="' + esc(regCode) + '" oninput="regCode=this.value">'
+       + '<button class="primary" onclick="regNext()" ' + (busy ? 'disabled' : '') + '>次へ</button>';
+  } else {
+    h += '<div style="font-size:14px;font-weight:700">自分の名前を選んでください</div>'
+       + regNames.map((n, i) => '<button class="namebtn" onclick="regPick(' + i + ')">' + esc(n) + '</button>').join('')
+       + (regNames.length ? '' : '<div class="note">選べる名前がありません。管理者にお知らせください。</div>');
+  }
+  h += (regErr ? '<div class="perr">' + esc(regErr) + '</div>' : '') + '</div>';
+  document.getElementById('app').innerHTML = h;
+}
+async function regNext(){
+  busy = true; regErr = ''; renderRegister();
+  try { regNames = await call('staffNames', { code: regCode }); } catch (e) { regErr = e.message || String(e); }
+  busy = false; renderRegister();
+}
+async function regPick(i){
+  const n = regNames[i];
+  if (!confirm(n + ' さんとして登録します。よろしいですか？')) return;
+  try {
+    data = await call('registerStaff', { code: regCode, name: n });
+    prep(); mode = data.kids.length ? 'parent' : 'staff';
+    if (data.staff) smi = data.staff.months[1].input ? 1 : 0;
+    render();
+  } catch (e) { regErr = e.message || String(e); renderRegister(); }
+}
+
 start();
 </script>
 </body>
