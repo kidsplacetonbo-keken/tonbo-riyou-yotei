@@ -307,7 +307,7 @@ function gridHtml(){
        + (u ? '<span class="u">いつも</span>' : '')
        + (label ? '<span class="b">' + label + '</span>' : '')
        + (t ? '<span class="t">' + esc(t.gT || '') + '</span><span class="t">' + esc(t.bT || '') + '</span>' : '')
-       + '<span class="p">' + esc(k.prog[d] || '') + '</span></button>';
+       + '<span class="p">' + ((w === 0 || w === 6) ? esc(k.prog[d] || '') : '') + '</span></button>';   // カレンダーでは土日のプログラムだけ表示
   }
   return h + '</div>';
 }
