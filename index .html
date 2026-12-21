@@ -62,6 +62,62 @@ textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size
 .dl{display:grid;grid-template-columns:72px 1fr;gap:10px 8px;font-size:14px}
 .dl dt{color:#4A525C}.dl dd{margin:0;font-weight:700}
 .loading{padding:60px 20px;text-align:center;color:#4A525C}
+.cell{position:relative}
+.cell.usual::before{content:"";position:absolute;top:0;left:0;border-top:12px solid #2458A6;border-right:12px solid transparent;border-top-left-radius:9px}
+.cell.ok.usual::before{border-top-color:#FFD9B0}
+.cell.req{background:#E6F4F1;border:2px solid #1F7A6D;color:#14524A}
+.cell.offu{background:#fff;border:1.5px dashed #8A9099;color:#5F656C}
+.cell.req .n,.cell.offu .n{color:inherit}
+.choices{display:flex;flex-direction:column;gap:8px}
+.choice{min-height:48px;border-radius:12px;border:1.5px solid #CBD2DB;background:#fff;color:#1D232B;font-size:15px;font-weight:700;text-align:left;padding:0 14px}
+.choice.on{border:2px solid #2458A6;background:#E8EFFA;color:#1B4488}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#F3F6FB;border-radius:12px;padding:12px}
+.fields label{font-size:12px}
+.fields input{border:1px solid #CBD2DB;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;width:100%;min-height:44px}
+.perr{font-size:13px;color:#8C1D18;background:#FDECEA;border-radius:8px;padding:8px 10px}
+.views{display:flex;margin:6px 16px 0;background:#E4E2DB;border-radius:12px;padding:4px}
+.views button{flex:1;min-height:40px;border:none;border-radius:9px;background:transparent;color:#4A525C;font-size:14px;font-weight:500}
+.views button.on{background:#fff;color:#1D232B;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.list{display:flex;flex-direction:column;gap:6px;padding:8px 12px 0}
+.day{position:relative;display:flex;gap:10px;align-items:stretch;width:100%;text-align:left;border:1px solid #DDE1E6;background:#fff;border-radius:12px;padding:10px 12px;color:#1D232B;font-family:inherit}
+.day.usual::before{content:"";position:absolute;top:0;left:0;border-top:12px solid #2458A6;border-right:12px solid transparent;border-top-left-radius:11px}
+.day .dt{width:38px;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #E4E2DB;padding-right:8px}
+.day .dt b{font-size:20px;line-height:1.1}.day .dt span{font-size:12px;color:#4A525C}
+.day.sat .dt span,.day.sat .dt b{color:#2458A6}
+.day .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;border:1px solid transparent}
+.chip.ok{background:#2458A6;color:#fff}.chip.pending{border-color:#2458A6;color:#1B4488}
+.chip.off{background:#EEEDE8;color:#4A525C}.chip.req{background:#E6F4F1;color:#14524A;border-color:#1F7A6D}
+.chip.full{background:#FFF3E6;color:#8A3F00;border:1px dashed #C25E0A}.chip.prog{background:#FFF3E6;color:#8A3F00}
+.chip.chg{background:#FCE5CD;color:#7A3B00}
+.chip.usual{background:#fff;color:#1B4488;border-color:#2458A6}
+.usualline{font-size:12px;color:#6F757C}
+.cell .u{font-size:9px;line-height:1.1;color:#1B4488;font-weight:700}
+.cell.ok .u{color:#FFD9B0}
+.cell .u{font-size:9px;font-weight:700;color:#1B4488;line-height:1.1}
+.cell.ok .u{color:#FFD9B0}
+.tm{font-size:14px;display:flex;gap:6px}.tm i{font-style:normal;font-size:11px;color:#fff;background:#6F757C;border-radius:4px;padding:1px 5px;align-self:center}
+.tm b{font-variant-numeric:tabular-nums}
+.day.dim{background:#FAFAF8;color:#6F757C}.day.dim .bd{justify-content:center;font-size:13px}
+.day.closed{background:#EEEDE8;border-color:#EEEDE8;color:#5F656C;padding:6px 12px}
+.day.closed .dt b{font-size:15px}
+.day.offd .tm{display:none}
+.cell .t{font-size:10px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tbox{background:#F3F6FB;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.tbox .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbox input{border:1px solid #CBD2DB;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;width:100%;min-height:44px}
+.modes{display:flex;gap:6px;padding:10px 16px 0}
+.modes button{flex:1;min-height:40px;border-radius:10px;border:1px solid #CBD2DB;background:#F0EFEA;color:#4A525C;font-size:13px;font-weight:700}
+.modes button.on{background:#1D232B;color:#fff;border-color:#1D232B}
+.who{padding:12px 16px 0;font-size:15px;font-weight:700}
+.who span{font-size:12px;color:#4A525C;font-weight:400;margin-left:6px}
+.day.sin .tm b{color:#1B4488}
+.chip.sin{background:#2458A6;color:#fff}.chip.soff{background:#EEEDE8;color:#4A525C}.chip.snone{border:1px dashed #8A9099;color:#6F757C}
+.reg{padding:20px 16px;display:flex;flex-direction:column;gap:12px}
+.reg input{border:1px solid #CBD2DB;border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+.namebtn{min-height:48px;border-radius:12px;border:1px solid #CBD2DB;background:#fff;font-size:15px;font-weight:700;text-align:left;padding:0 14px}
+.sub{min-height:44px;border:1.5px solid #2458A6;border-radius:12px;background:#fff;color:#1B4488;font-size:15px;font-weight:700}
 </style>
 </head>
 <body>
@@ -74,7 +130,8 @@ const LIFF_ID = '2010327241-EzSAh3WN';                 // 例：2009062545-AbCdE
 const GAS_URL = 'https://script.google.com/macros/s/AKfycbwguwKLjOua2CFXbAnFtr9kawT3ZOK-HuVIh_68tzDSicX-8nWywX7-P82-MCrzNgZy/exec';         // 例：https://script.google.com/macros/s/xxxx/exec
 /* ▲ */
 const DOWS = ['日','月','火','水','木','金','土'];
-let token = '', data = null, ki = 0, mi = 1, open = 0, draft = '', msg = '', msgErr = false, busy = false, saveTimer = null;
+let saving = null;
+let token = '', data = null, ki = 0, mi = 1, open = 0, msg = '', msgErr = false, busy = false, saveTimer = null;
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function call(action, params){
@@ -87,9 +144,10 @@ async function call(action, params){
   if (!j.ok) throw new Error(j.error);
   return j.data;
 }
+function prep(){ data.months.forEach(m => m.kids.forEach(k => { k.dirty = {}; k.req = k.req || {}; k.usual = k.usual || []; k.notes = k.notes || {}; })); }
 function M(){ return data.months[mi]; }
 function K(){ return M().kids[ki]; }
-function editable(){ return M().input; }
+function editable(){ return M().input && !K().locked; }
 
 // ログインし直す（無限ループを防ぐため、1分以内の2回目はしない）
 function refreshLogin(){
@@ -122,8 +180,12 @@ async function start(){
     if (!token) throw new Error('IDトークンが取得できません（LIFFのScopeに openid が入っているか確認）');
     step('③ 予定を読み込んでいます…（初回は少し時間がかかります）');
     data = await withTimeout(call('getInitData'), 120000, 'getInitData');
+    if (data.needRegister) { renderRegister(); return; }
     if (data.error) { document.getElementById('app').innerHTML = '<div class="loading">' + esc(data.error) + '</div>'; return; }
-    if (!data.months[1].input) mi = 0;
+    prep();
+    if (data.months.length && !data.months[1].input) mi = 0;
+    mode = data.kids.length ? 'parent' : 'staff';
+    if (data.staff) smi = data.staff.months[1].input ? 1 : 0;
     render();
   } catch (e) {
     if (String(e.message || e).indexOf('ログインの確認') >= 0 && refreshLogin()) return;
@@ -131,104 +193,452 @@ async function start(){
   }
 }
 
+let view = 'list';   // 'list'（一覧）または 'grid'（カレンダー）
 function dayState(d){
   const k = K();
   if (k.closed.includes(d)) return 'closed';
-  if (k.days[d] && k.days[d].st === 'full') return 'full';
-  if (editable()) return k.sel.includes(d) ? 'sel' : '';
-  return k.days[d] ? k.days[d].st : '';
+  const info = k.days[d];
+  if (info && info.st === 'full') return 'full';
+  if (editable()) {
+    if (!k.sel.includes(d)) return k.usual.includes(d) ? 'offu' : '';
+    const pend = k.submitted && (k.applied || []).includes(d) && !k.dirty[d];
+    if (k.req[d] || !k.usual.includes(d)) return pend ? 'pending' : 'req';
+    return pend ? 'pending' : 'sel';     // 申し込み済みで選び直していない日は「申込済」
+  }
+  if (!info) return '';
+  return info.st === 'off' ? 'offd' : info.st;
 }
-const BADGE = { closed:'休', sel:'選択中', pending:'申込済', ok:'確定', full:'利用不可' };
+// 表示用のラベル（「利用」の文字は出さない）
+const CHIP = { pending:'申込済', ok:'確定', full:'定員超過', offu:'お休み', offd:'お休み', req:'利用希望' };
+// 「17時帰り」→「17:00」
+function hm(t){ const m = String(t || '').match(/(\d{1,2})\s*[時:：]\s*(\d{1,2})?/); return m ? ('0' + m[1]).slice(-2) + ':' + ('0' + (m[2] || '0')).slice(-2) : ''; }
+// その日の行き・帰り（利用希望の入力中ならその内容、なければチェック表の内容）
+// 時間の入力を「14:40」の形にそろえる（空欄は空欄、読めないときは null）
+function normT(v){
+  v = String(v || '').trim().replace(/[０-９：]/g, c => c === '：' ? ':' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  if (!v) return '';
+  let m = v.match(/^(\d{1,2})\s*[:時]\s*(\d{1,2})?\s*分?$/) || v.match(/^(\d{1,2})(\d{2})$/);
+  if (!m) return null;
+  const hh = Number(m[1]), mm = Number(m[2] || 0);
+  if (hh > 23 || mm > 59) return null;
+  return ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+}
+// その日の「いつもの送迎」（入力欄のうすい文字・空欄のときに使う内容）
+function defOf(d){
+  const f = (K().defInfo || {})[d] || {};
+  return { pick: f.pick || '', pickT: f.pickT || '', send: f.send || '', sendT: f.sendT || hm(f.sendN) || '' };
+}
+function times(d){
+  const k = K(), r = k.req[d], info = k.days[d];
+  if (r && (editable() && k.dirty[d] || !info || !info.row)) { const f = defOf(d); return { gT: r.pickT || f.pickT, g: r.pick || f.pick, bT: r.sendT || f.sendT, b: r.send || f.send }; }
+  if (!info || !info.row) return k.usual.includes(d) ? usualTimes(d) : null;
+  return { gT: info.pickT, g: [info.pick, info.pickN].filter(Boolean).join(' '), bT: info.sendT || hm(info.sendN), b: info.send };
+}
+// いつもの予定（ひな型）の行き・帰り
+function usualTimes(d){
+  const u = (K().usualInfo || {})[d];
+  if (!u) return null;
+  return { gT: u.pickT, g: [u.pick, u.pickN].filter(Boolean).join(' '), bT: u.sendT || hm(u.sendN), b: u.send };
+}
+function usualText(d){
+  const t = usualTimes(d);
+  if (!t) return '';
+  return '行き ' + (t.gT || '--:--') + ' ' + (t.g || '') + '／帰り ' + (t.bT || '--:--') + ' ' + (t.b || '');
+}
+function used(s){ return s === 'sel' || s === 'req' || s === 'pending' || s === 'ok'; }
 
 function render(){
+  if (mode === 'staff') return renderStaff();
   const m = M(), k = K();
-  let h = '<div class="kids">' + data.kids.map((x, i) =>
+  let h = modeBar() + '<div class="kids">' + data.kids.map((x, i) =>
     '<button class="kid' + (i === ki ? ' on' : '') + '" onclick="pickKid(' + i + ')">' + esc(x.name) + '<span>' + esc(x.room) + '</span></button>').join('') + '</div>';
   h += '<div class="mon"><button class="arrow" onclick="pickMonth(0)" ' + (mi === 0 ? 'disabled' : '') + ' aria-label="前の月">‹</button>'
      + '<div class="c"><b>' + m.label + '</b><span class="tag' + (editable() ? ' in' : '') + '">'
-     + (editable() ? (k.submitted && !k.changing ? '申し込み済み（' + data.deadline + '日まで変更できます）' : k.changing ? '変更中（まだ申し込み直していません）' : '利用希望の受付中（' + data.deadline + '日まで）') : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
+     + (M().input && k.locked ? '確定済み（変更は連絡帳・電話で）' : editable() ? (k.submitted && !k.changing ? '申し込み済み（' + data.deadline + '日まで変更できます）' : k.changing ? '変更中（まだ申し込み直していません）' : '利用希望の受付中（' + data.deadline + '日まで）') : mi === 1 ? '申込受付は終了しました' : '今月の予定') + '</span></div>'
      + '<button class="arrow" onclick="pickMonth(1)" ' + (mi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
-  h += '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
-  for (let i = 0; i < m.first; i++) h += '<div></div>';
-  for (let d = 1; d <= m.daysIn; d++) {
-    const s = dayState(d), w = (m.first + d - 1) % 7;
-    h += '<button class="cell ' + s + (w === 6 ? ' sat' : '') + '" ' + (s === 'closed' ? 'disabled' : 'onclick="openDay(' + d + ')"')
-       + ' aria-label="' + m.m + '月' + d + '日 ' + (BADGE[s] || '') + '"><span class="n">' + d + '</span><span class="b">' + (BADGE[s] || '') + '</span><span class="p">' + esc(k.prog[d] || '') + '</span></button>';
-  }
-  h += '</div><div class="legend">'
-     + '<span><i style="background:#FFF6CC;border:2px solid #B08900"></i>選択中</span><span><i style="border:2px solid #2458A6"></i>申込済</span>'
-     + '<span><i style="background:#2458A6"></i>確定</span><span><i style="background:#FFF3E6;border:1.5px dashed #C25E0A"></i>利用不可</span>'
-     + '<span><i style="background:#E4E2DB"></i>休業日</span><span style="color:#A04A00;font-weight:700">オレンジ文字＝プログラム</span></div>';
+  h += '<div class="views"><button class="' + (view === 'list' ? 'on' : '') + '" onclick="setView(\'list\')">一覧で見る</button><button class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')">カレンダーで見る</button></div>';
+  h += view === 'list' ? listHtml() : gridHtml();
+  h += '<div class="legend"><span><i style="border-top:12px solid #2458A6;border-right:12px solid transparent;width:0;height:0;border-radius:0"></i>いつもの予定</span>'
+     + (editable() ? '<span><i style="background:#FFF6CC;border:2px solid #B08900"></i>利用</span><span><i style="background:#E6F4F1;border:2px solid #1F7A6D"></i>利用希望</span>' : '')
+     + '<span><i style="border:2px solid #2458A6"></i>申込済</span><span><i style="background:#2458A6"></i>確定</span>'
+     + '<span><i style="background:#FFF3E6;border:1.5px dashed #C25E0A"></i>定員超過</span><span><i style="background:#E4E2DB"></i>休業日</span></div>';
   h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
   if (editable()) {
-    h += '<div class="row"><div>選択中 <b>' + k.sel.length + '</b> 日</div><button class="primary" style="margin-left:auto" onclick="doSubmit()" ' + (busy ? 'disabled' : '') + '>' + (k.submitted ? 'この内容で申し込み直す' : 'この内容で申し込む') + '</button></div>'
+    const nReq = k.sel.filter(d => k.req[d] || !k.usual.includes(d)).length;
+    h += '<div class="row"><div>利用 <b>' + k.sel.length + '</b> 日' + (nReq ? '<br><span style="font-size:11px">（うち利用希望 ' + nReq + '日）</span>' : '') + '</div><button class="primary" style="margin-left:auto" onclick="doSubmit()" ' + (busy ? 'disabled' : '') + '>' + (k.submitted ? 'この内容で申し込み直す' : 'この内容で申し込む') + '</button></div>'
        + '<div class="note">' + (k.submitted
-           ? '申し込み済みです。' + data.deadline + '日までは、日付を選び直して「この内容で申し込み直す」を押すと変更できます。'
-           : 'いつもの曜日が最初から選ばれています。使いたい日をすべて選んだら「この内容で申し込む」を押してください。') + '事業所で確定すると青色に変わります。</div>';
+           ? '申し込み済みです。' + data.deadline + '日までは、日付を押して選び直し「この内容で申し込み直す」を押すと変更できます。'
+           : '「いつもの予定」と書かれた日が、チェック表ひな型にある、いつもの予定の日です。お休みにする日や、追加で使いたい日を押して選び、最後に「この内容で申し込む」を押してください。') + '送迎時間が違うときは、その日を押して直せます。</div>';
   } else {
     const v = Object.values(k.days);
     h += '<div class="row"><div>申込済 <b>' + v.filter(x => x.st === 'pending').length + '</b> 日</div><div>確定 <b>' + v.filter(x => x.st === 'ok').length + '</b> 日</div></div>'
-       + '<div class="note">お迎え時間は予定時刻です。お休みや変更は、連絡帳または電話でお知らせください。</div>';
+       + '<div class="note">送迎時間は予定時刻です。違っているときは、その日を押して正しい時間に直せます。お休みは連絡帳または電話でお知らせください。</div>';
   }
   h += '</div>' + (open ? sheetHtml() : '');
   document.getElementById('app').innerHTML = h;
 }
 
+function listHtml(){
+  const m = M(), k = K();
+  let h = '<div class="list">';
+  for (let d = 1; d <= m.daysIn; d++) {
+    const s = dayState(d), w = (m.first + d - 1) % 7, u = k.usual.includes(d) && s !== 'closed';
+    const dt = '<div class="dt"><b>' + d + '</b><span>' + DOWS[w] + '</span></div>';
+    if (s === 'closed') { h += '<div class="day closed">' + dt + '<div class="bd" style="justify-content:center;font-size:13px">休業日</div></div>'; continue; }
+    const chips = (u ? '<span class="chip usual">いつもの予定</span>' : '') + (CHIP[s] ? '<span class="chip ' + (s === 'offu' ? 'off' : s === 'offd' ? 'off' : s) + '">' + CHIP[s] + '</span>' : '')
+                + (k.days[d] && k.days[d].chg ? '<span class="chip chg">時間変更</span>' : '')
+                + (k.prog[d] ? '<span class="chip prog">' + esc(k.prog[d]) + '</span>' : '');
+    const t = used(s) ? times(d) : null;
+    let body;
+    if (t) {
+      body = (chips ? '<div class="chips">' + chips + '</div>' : '')
+           + '<div class="tm"><i>行き</i><b>' + esc(t.gT || '--:--') + '</b><span>' + esc(t.g || '') + '</span></div>'
+           + '<div class="tm"><i>帰り</i><b>' + esc(t.bT || '--:--') + '</b><span>' + esc(t.b || '') + '</span></div>';
+    } else if (used(s)) {
+      body = (chips ? '<div class="chips">' + chips + '</div>' : '') + '<div class="tm" style="font-size:12px;color:#4A525C">送迎時間は申し込み後に表示されます</div>';
+    } else {
+      body = (chips ? '<div class="chips">' + chips + '</div>' : '')
+           + (u && usualText(d) ? '<div class="usualline">いつもは ' + esc(usualText(d)) + '</div>' : '')
+           + (s === '' ? '<span>' + (editable() ? 'ご利用なし（押すと利用希望を出せます）' : 'ご利用なし') + '</span>' : '');
+    }
+    const cls = used(s) ? '' : (s === 'full' || s === 'offu' || s === 'offd' || s === '') ? ' dim' : '';
+    h += '<button class="day' + cls + (u ? ' usual' : '') + (w === 6 ? ' sat' : '') + '" onclick="openDay(' + d + ')">' + dt + '<div class="bd">' + body + '</div></button>';
+  }
+  return h + '</div>';
+}
+
+function gridHtml(){
+  const m = M(), k = K();
+  let h = '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
+  for (let i = 0; i < m.first; i++) h += '<div></div>';
+  for (let d = 1; d <= m.daysIn; d++) {
+    const s = dayState(d), w = (m.first + d - 1) % 7, u = k.usual.includes(d) && s !== 'closed';
+    const t = used(s) ? times(d) : null;
+    const cls = s === 'offd' ? 'offu' : s;
+    const label = s === 'closed' ? '休' : (CHIP[s] && s !== 'pending' && s !== 'ok' && s !== 'req') ? CHIP[s] : '';
+    h += '<button class="cell ' + cls + (u ? ' usual' : '') + (w === 6 ? ' sat' : '') + '" ' + (s === 'closed' ? 'disabled' : 'onclick="openDay(' + d + ')"')
+       + ' aria-label="' + m.m + '月' + d + '日 ' + (u ? 'いつもの予定 ' : '') + (CHIP[s] || '') + '"><span class="n">' + d + '</span>'
+       + (u ? '<span class="u">いつも</span>' : '')
+       + (label ? '<span class="b">' + label + '</span>' : '')
+       + (t ? '<span class="t">' + esc(t.gT || '') + '</span><span class="t">' + esc(t.bT || '') + '</span>' : '')
+       + '<span class="p">' + ((w === 0 || w === 6) ? esc(k.prog[d] || '') : '') + '</span></button>';   // カレンダーでは土日のプログラムだけ表示
+  }
+  return h + '</div>';
+}
+function setView(v){ view = v; render(); }
+
+// ポップアップの入力中の値
+let pChoice = 'use', pNote = '', pReq = {}, pErr = '';
 function sheetHtml(){
   const m = M(), k = K(), d = open, s = dayState(d), info = k.days[d] || {};
-  const st = { sel:'選択中（まだ申し込みは完了していません）', pending:'申込済み（事業所の確定待ち）', ok:'利用確定', full:'定員超過のため、この日はご利用いただけません' }[s]
-          || (editable() ? 'この日を選びますか？' : 'この日のご利用予定はありません');
+  const isUsual = k.usual.includes(d);
   let h = '<div class="ov" onclick="if(event.target===this)closeDay()"><div class="sheet" role="dialog">'
-        + '<div class="sh"><b>' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）</b><button class="x" onclick="closeDay()" aria-label="閉じる">×</button></div>'
-        + '<div class="st ' + s + '">' + st + '</div>'
-        + (k.prog[d] ? '<div class="pg">この日のプログラム：<b>' + esc(k.prog[d]) + '</b></div>' : '');
+        + '<div class="sh"><b>' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）</b><button class="x" onclick="closeDay()" aria-label="閉じる">×</button></div>';
   if (editable() && s !== 'full') {
-    h += '<label>理由・連絡事項<span>いつもと違うこと（下校時間・お迎え場所・帰り時間など）があればご記入ください</span>'
-       + '<textarea id="nt" rows="5" placeholder="例：5時間目までのため15:30下校です" oninput="draft=this.value">' + esc(draft) + '</textarea></label>'
-       + '<button class="primary" onclick="useDay()">' + (s === 'sel' ? 'この内容で更新する' : '利用する') + '</button>'
-       + (s === 'sel' ? '<button class="danger" onclick="cancelDay()">この日をキャンセル（取り消す）</button>' : '');
+    h += '<div class="st ' + (isUsual ? 'pending' : '') + '">' + (isUsual ? 'いつもの予定の日です' : 'いつもの予定ではない日です') + (s === 'pending' ? '（申込済み）' : '') + '</div>'
+       + (isUsual && usualText(d) ? '<div style="font-size:13px;color:#1B4488">いつもの予定：' + esc(usualText(d)) + '</div>' : '')
+       + (k.prog[d] ? '<div class="pg">この日のプログラム：<b>' + esc(k.prog[d]) + '</b></div>' : '');
+    const opts = isUsual ? [['use', '利用する'], ['off', 'お休みする']]
+                         : [['req', '利用希望を出す（送迎を入力）'], ['off', '利用しない']];
+    h += '<div class="choices">' + opts.map(o => '<button class="choice' + (pChoice === o[0] ? ' on' : '') + '" onclick="setChoice(\'' + o[0] + '\')">' + (pChoice === o[0] ? '● ' : '○ ') + o[1] + '</button>').join('') + '</div>';
+    if (pChoice === 'req') {
+      const df = defOf(d);
+      h += '<div style="font-size:12px;color:#4A525C">うすい文字はいつもの送迎です。違うときだけ入力してください（空欄ならいつもの内容になります）。時間は「1440」や「14:40」のように入れられます。</div>'
+         + '<div class="fields">'
+         + '<label>お迎え場所<input value="' + esc(pReq.pick || '') + '" placeholder="' + esc(df.pick || '例：〇〇小 北門') + '" oninput="pReq.pick=this.value"></label>'
+         + '<label>お迎え時間<input inputmode="numeric" value="' + esc(pReq.pickT || '') + '" placeholder="' + esc(df.pickT || '例：14:40') + '" oninput="pReq.pickT=this.value"></label>'
+         + '<label>帰りの送り場所<input value="' + esc(pReq.send || '') + '" placeholder="' + esc(df.send || '例：自宅') + '" oninput="pReq.send=this.value"></label>'
+         + '<label>帰りの時間<input inputmode="numeric" value="' + esc(pReq.sendT || '') + '" placeholder="' + esc(df.sendT || '例：17:00') + '" oninput="pReq.sendT=this.value"></label>'
+         + '</div>';
+    }
+    const noteLabel = pChoice === 'off' ? (isUsual ? 'お休みの理由・連絡事項' : '連絡事項') : pChoice === 'req' ? '備考' : '理由・連絡事項';
+    h += timeBoxHtml(d, s)
+       + '<label>' + noteLabel + '<span>' + (pChoice === 'off' ? '必要があればご記入ください' : 'いつもと違うこと（下校時間・お迎え場所など）があればご記入ください') + '</span>'
+       + '<textarea rows="3" oninput="pNote=this.value">' + esc(pNote) + '</textarea></label>'
+       + (pErr ? '<div class="perr">' + esc(pErr) + '</div>' : '')
+       + '<button class="primary" onclick="decide()">この内容で決定</button>';
   } else {
-    if (s === 'ok') h += '<dl class="dl"><dt>お迎え</dt><dd>' + esc(info.go || '追ってお知らせします') + '</dd><dt>帰り</dt><dd>' + esc(info.back || '追ってお知らせします') + '</dd></dl>';
+    const st = { pending:'申込済み（事業所の確定待ち）', ok:'利用確定', full:'定員超過のため、この日はご利用いただけません', closed:'休業日です', offd:'お休みです' }[s] || 'この日のご利用予定はありません';
+    h += '<div class="st ' + s + '">' + st + '</div>' + (k.prog[d] ? '<div class="pg">この日のプログラム：<b>' + esc(k.prog[d]) + '</b></div>' : '');
+    const t = used(s) ? times(d) : null;
+    if (t) h += '<dl class="dl"><dt>行き</dt><dd>' + esc((t.gT || '--:--') + '　' + (t.g || '')) + '</dd><dt>帰り</dt><dd>' + esc((t.bT || '--:--') + '　' + (t.b || '')) + '</dd></dl>';
+    h += timeBoxHtml(d, s);
     if (info.note) h += '<div style="font-size:14px"><span style="font-size:12px;color:#4A525C">理由・連絡事項</span><br>' + esc(info.note) + '</div>';
-    h += '<div class="note">お休みや変更は、連絡帳または電話でお願いします。</div>';
+    if (canAbsent(d, s)) {
+      h += pAsk
+        ? '<div class="tbox" style="background:#FDECEA"><b style="font-size:15px">' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）のお休みの連絡をしますか？</b>'
+          + '<div class="two"><button class="danger" onclick="goAbsent()">はい</button><button class="sub" onclick="pAsk=false;render()">いいえ</button></div>'
+          + '<div class="note" style="margin:0">「はい」を押すと、お休み連絡のフォームが開きます。</div></div>'
+        : '<button class="danger" onclick="pAsk=true;render()">お休みする</button>';
+      h += '<div class="note">そのほかの変更は、連絡帳または電話でお願いします。</div>';
+    } else {
+      h += '<div class="note">お休みや変更は、連絡帳または電話でお願いします。</div>';
+    }
   }
   return h + '</div></div>';
 }
 
+// 送迎時間を直す欄：チェック表に行があり、利用する日で、今日以降の日だけ
+let tPick = '', tSend = '';
+function canFixTime(d, s){
+  const m = M(), k = K(), info = k.days[d];
+  if (!info || !info.row || !used(s) || (editable() && !k.sel.includes(d))) return false;
+  return new Date(m.y, m.m - 1, d) >= new Date(new Date().toDateString());
+}
+let tShow = false;
+function timeBoxHtml(d, s){
+  if (!canFixTime(d, s)) return '';
+  if (!tShow) return '<button class="sub" onclick="tShow=true;pErr=\'\';render()">送迎時間を変更する</button>';
+  const t = times(d) || {};
+  return '<div class="tbox"><b style="font-size:14px">変更したい時間を入れてください</b>'
+    + '<div style="font-size:12px;color:#4A525C">お迎えと送りのどちらか片方だけでも大丈夫です。空欄の方は今のままです。「1440」や「14:40」のように入れられます。</div>'
+    + '<div class="two"><label>お迎えの時間<input inputmode="numeric" value="' + esc(tPick) + '" placeholder="今：' + esc(t.gT || '未定') + '" oninput="tPick=this.value"></label>'
+    + '<label>送りの時間<input inputmode="numeric" value="' + esc(tSend) + '" placeholder="今：' + esc(t.bT || '未定') + '" oninput="tSend=this.value"></label></div>'
+    + '<button class="primary" onclick="saveTimes()" ' + (busy ? 'disabled' : '') + '>この時間に変更する</button>'
+    + '<button class="sub" onclick="tShow=false;tPick=\'\';tSend=\'\';pErr=\'\';render()">やめる</button></div>';
+}
+async function saveTimes(){
+  const m = M(), k = K(), d = open, t = times(d) || {};
+  const a = normT(tPick), b = normT(tSend);
+  if (a === null || b === null) { pErr = '時間は「14:40」や「1440」のように入れてください。'; render(); return; }
+  if (!a && !b) { pErr = 'お迎えか送りの時間を入れてください。'; render(); return; }
+  if ((!a || a === (t.gT || '')) && (!b || b === (t.bT || ''))) { pErr = '時間が変わっていません。'; render(); return; }
+  tPick = a; tSend = b;
+  if (!confirm(m.m + '月' + d + '日の送迎時間を変更します。\n' + (a ? 'お迎え：' + (t.gT || '未定') + ' → ' + a + '\n' : '') + (b ? '送り：' + (t.bT || '未定') + ' → ' + b + '\n' : '') + 'よろしいですか？')) return;
+  busy = true; render();
+  try {
+    const keepKid = ki, keepMonth = mi, keepDirty = data.months.map(mm => mm.kids.map(kk => ({ dirty: kk.dirty, sel: kk.sel, req: kk.req, notes: kk.notes, changing: kk.changing })));
+    data = await call('updateTimes', { ym: m.ym, name: k.name, room: k.room, day: d, pickT: tPick, sendT: tSend });
+    prep();
+    // 申し込み前に選んでいた内容は消さずに戻す
+    data.months.forEach((mm, i) => mm.kids.forEach((kk, j) => { if (mm.input && keepDirty[i] && keepDirty[i][j]) Object.assign(kk, keepDirty[i][j]); }));
+    ki = keepKid; mi = keepMonth; open = 0;
+    msg = m.m + '月' + d + '日の送迎時間を変更しました。事業所にも連絡が届きます。'; msgErr = false; tShow = false;
+  } catch (e) { pErr = '時間を直せませんでした：' + (e.message || e); }
+  busy = false; render();
+}
+
 function pickKid(i){ ki = i; open = 0; msg = ''; render(); }
 function pickMonth(i){ mi = i; open = 0; msg = ''; render(); }
-function openDay(d){ open = d; draft = (K().notes && K().notes[d]) || ''; msg = ''; render(); }
-function closeDay(){ open = 0; render(); }
-function useDay(){
-  const k = K(); k.changing = k.submitted;
-  if (!k.sel.includes(open)) k.sel.push(open);
-  k.notes[open] = draft.trim(); if (!k.notes[open]) delete k.notes[open];
-  open = 0; render(); queueSave();
+// 受付が終わった月・今月の、今日以降の利用日は「お休みする」→ お休み連絡フォームへ
+const ABSENT_FORM = 'https://script.google.com/macros/s/AKfycbwVWUWPMsyeJSd_fp958nZDnio0l_LI19BQVHHm0djSrssx4fEhufCo9MVrwAoVs2r5/exec?page=kesseki';
+let pAsk = false;
+function canAbsent(d, s){
+  const m = M();
+  return !editable() && (s === 'pending' || s === 'ok') && new Date(m.y, m.m - 1, d) >= new Date(new Date().toDateString());
 }
-function cancelDay(){
-  const k = K(); k.changing = k.submitted;
-  k.sel = k.sel.filter(x => x !== open); delete k.notes[open];
-  msg = M().m + '月' + open + '日の選択を取り消しました'; msgErr = false;
+function goAbsent(){
+  let uid = '';
+  try { uid = (liff.getDecodedIDToken() || {}).sub || ''; } catch (e) {}
+  const url = ABSENT_FORM + '&lineId=' + encodeURIComponent(uid);
+  pAsk = false;
+  try { liff.openWindow({ url: url, external: false }); } catch (e) { location.href = url; }
+}
+
+function openDay(d){
+  const k = K();
+  open = d; msg = ''; pErr = ''; pAsk = false;
+  pNote = (k.notes && k.notes[d]) || '';
+  pReq = Object.assign({ pick: '', pickT: '', send: '', sendT: '' }, k.req[d] || {});
+  pChoice = !k.sel.includes(d) ? 'off' : (k.req[d] ? 'req' : 'use');
+  tPick = ''; tSend = ''; tShow = false;   // 送迎時間の変更欄は、ボタンを押してから開く
+  if (pChoice === 'req' && k.usual.includes(d)) pChoice = 'use';
+  if (pChoice === 'use' && !k.usual.includes(d)) pChoice = 'req';   // いつもの利用日でない日は「利用希望」で入力
+  render();
+}
+function closeDay(){ open = 0; render(); }
+function setChoice(c){ pChoice = c; pErr = ''; render(); }
+function decide(){
+  const k = K(), d = open;
+  if (pChoice === 'req') {
+    const a = normT(pReq.pickT), b = normT(pReq.sendT);
+    if (a === null || b === null) { pErr = '時間は「14:40」や「1440」のように入れてください。'; render(); return; }
+    pReq.pickT = a; pReq.sendT = b;
+  }
+  k.changing = k.submitted; k.dirty[d] = true;
+  if (pChoice === 'off') { k.sel = k.sel.filter(x => x !== d); delete k.req[d]; }
+  else {
+    if (!k.sel.includes(d)) k.sel.push(d);
+    if (pChoice === 'req') k.req[d] = { pick: pReq.pick.trim(), pickT: pReq.pickT, send: pReq.send.trim(), sendT: pReq.sendT };
+    else delete k.req[d];
+  }
+  const n = pNote.trim(); if (n) k.notes[d] = n; else delete k.notes[d];
   open = 0; render(); queueSave();
 }
 function queueSave(){
   clearTimeout(saveTimer);
   const m = M(), k = K();
-  saveTimer = setTimeout(() => call('saveDraft', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes }).catch(e => { msg = '保存に失敗しました：' + (e.message || e); msgErr = true; render(); }), 800);
+  saveTimer = setTimeout(() => {
+    saving = call('saveDraft', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes, req: k.req })
+      .catch(e => { msg = '保存に失敗しました：' + (e.message || e); msgErr = true; render(); })
+      .finally(() => { saving = null; });
+  }, 800);
 }
 async function doSubmit(){
   const m = M(), k = K();
-  if (!confirm(k.name + 'さんの' + m.m + '月の予定を、選択中の' + k.sel.length + '日で' + (k.submitted ? '申し込み直します' : '申し込みます') + '。\n' + data.deadline + '日までは、あとから変更できます。よろしいですか？')) return;
+  const nReq = k.sel.filter(d => k.req[d]).length;
+  if (!confirm(k.name + 'さんの' + m.m + '月の予定を、利用' + k.sel.length + '日' + (nReq ? '（うち利用希望' + nReq + '日）' : '') + 'で' + (k.submitted ? '申し込み直します' : '申し込みます') + '。\n' + data.deadline + '日までは、あとから変更できます。よろしいですか？')) return;
   clearTimeout(saveTimer);
   busy = true; render();
+  if (saving) { try { await saving; } catch (e) {} }   // 途中保存が終わってから申し込む
   try {
     const keepKid = ki;
-    data = await call('submit', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes });
+    data = await call('submit', { ym: m.ym, name: k.name, room: k.room, days: k.sel, notes: k.notes, req: k.req });
+    prep();
     ki = keepKid; mi = 1;
     msg = m.m + '月の予定を' + (k.submitted ? '申し込み直しました。' : '申し込みました。') + '確定したらLINEでお知らせします。'; msgErr = false;
   } catch (e) { msg = '申し込みに失敗しました：' + (e.message || e); msgErr = true; }
   busy = false; render();
 }
+/* ======================== 職員の勤務予定 ======================== */
+let sB = '';
+let mode = 'parent', smi = 1, sOpen = 0, sW = '', sS = '', sE = '', sN = '', sErr = '', sSaveTimer = null, sSaving = null;
+function modeBar(){
+  if (!(data.staff && data.kids && data.kids.length)) return '';
+  return '<div class="modes"><button class="' + (mode === 'parent' ? 'on' : '') + '" onclick="setMode(\'parent\')">保護者として</button><button class="' + (mode === 'staff' ? 'on' : '') + '" onclick="setMode(\'staff\')">職員の勤務予定</button></div>';
+}
+function setMode(v){ mode = v; open = 0; sOpen = 0; msg = ''; render(); }
+function SM(){ return data.staff.months[smi]; }
+// その日の内容（受付中の月は入力中の内容、それ以外はチェック表の内容）
+function sEntry(d){ const m = SM(); return m.input ? (m.entries[d] || null) : (m.sheet[d] || null); }
+// 勤務表ひな型の時間
+function sTmpl(d){ return (SM().tmpl || {})[d] || {}; }
+function sLine(x){
+  if (!x) return '';
+  if (x.w === 'off') return 'お休み';
+  return '出勤 ' + (x.s || '--:--') + '〜' + (x.e || '--:--');
+}
+function renderStaff(){
+  const m = SM(), st = data.staff;
+  let h = modeBar() + '<div class="who">' + esc(st.name) + '<span>' + esc(st.role || '') + '</span></div>';
+  h += '<div class="mon"><button class="arrow" onclick="smi=0;sOpen=0;msg=\'\';render()" ' + (smi === 0 ? 'disabled' : '') + ' aria-label="前の月">‹</button>'
+     + '<div class="c"><b>' + m.label + '</b><span class="tag' + (m.input ? ' in' : '') + '">'
+     + (m.input ? (m.status === '提出済' ? '提出済み（' + st.deadline + '日まで変更できます）' : m.status === '変更中' ? '変更中（まだ提出し直していません）' : '勤務希望の受付中（' + st.deadline + '日まで）') : smi === 1 ? '受付は終了しました' : '今月の勤務予定')
+     + '</span></div><button class="arrow" onclick="smi=1;sOpen=0;msg=\'\';render()" ' + (smi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
+  h += '<div class="views"><button class="' + (view === 'list' ? 'on' : '') + '" onclick="setView(\'list\')">一覧で見る</button><button class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')">カレンダーで見る</button></div>';
+  // カレンダー表示
+  let g = '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
+  for (let i = 0; i < m.first; i++) g += '<div></div>';
+  let lst = '<div class="list">';
+  let nIn = 0, nOff = 0, nNone = 0;
+  for (let d = 1; d <= m.daysIn; d++) {
+    const w = (m.first + d - 1) % 7;
+    const dt = '<div class="dt"><b>' + d + '</b><span>' + DOWS[w] + '</span></div>';
+    if (m.closed.includes(d)) {
+      lst += '<div class="day closed">' + dt + '<div class="bd" style="justify-content:center;font-size:13px">休業日</div></div>';
+      g += '<button class="cell closed' + (w === 6 ? ' sat' : '') + '" disabled><span class="n">' + d + '</span><span class="b">休</span></button>';
+      continue;
+    }
+    const x = sEntry(d);
+    if (!x) nNone++; else if (x.w === 'in') nIn++; else nOff++;
+    {
+      const tp = m.input ? sTmpl(d) : {};
+      const cls = !x ? '' : x.w === 'in' ? 'ok' : 'offu';
+      g += '<button class="cell ' + cls + (w === 6 ? ' sat' : '') + '" ' + (m.input ? 'onclick="sOpenDay(' + d + ')"' : '') + ' aria-label="' + m.m + '月' + d + '日 ' + (!x ? '未入力' : x.w === 'in' ? '出勤' : 'お休み') + '">'
+         + '<span class="n">' + d + '</span>'
+         + (!x ? '<span class="b" style="color:#8A9099">' + (m.input ? '未入力' : '') + '</span>' : x.w === 'in'
+              ? '<span class="t">' + esc(x.s || tp.s || '') + '</span><span class="t">' + esc(x.e || tp.e || '') + '</span>'
+              : '<span class="b">休み</span>')
+         + '</button>';
+    }
+    const chip = !x ? '<span class="chip snone">' + (m.input ? '未入力' : '予定なし') + '</span>' : x.w === 'in' ? '<span class="chip sin">出勤</span>' : '<span class="chip soff">お休み</span>';
+    let body = '<div class="chips">' + chip + '</div>';
+    if (x && x.w === 'in') {
+      const tp = m.input ? sTmpl(d) : {};
+      body += '<div class="tm"><i>時間</i><b>' + esc((x.s || tp.s || '--:--') + '〜' + (x.e || tp.e || '--:--')) + '</b>' + ((x.b || tp.b) ? '<span>送り：' + esc(x.b || tp.b) + '</span>' : '') + (m.input && ((!x.s && tp.s) || (!x.e && tp.e)) ? '<span style="font-size:11px;color:#6F757C">（ひな型）</span>' : '') + '</div>';
+    } else if (!x && m.input && (sTmpl(d).s || sTmpl(d).e)) {
+      body += '<div class="usualline">ひな型：' + esc((sTmpl(d).s || '--:--') + '〜' + (sTmpl(d).e || '--:--')) + '</div>';
+    }
+    if (x && x.n) body += '<div class="usualline">' + esc(x.n) + '</div>';
+    lst += '<button class="day' + (x && x.w === 'in' ? ' sin' : !x || x.w === 'off' ? ' dim' : '') + (w === 6 ? ' sat' : '') + '" ' + (m.input ? 'onclick="sOpenDay(' + d + ')"' : '') + '>' + dt + '<div class="bd">' + body + '</div></button>';
+  }
+  lst += '</div>'; g += '</div>';
+  h += view === 'grid' ? g + '<div class="legend"><span><i style="background:#2458A6"></i>出勤（時間）</span><span><i style="border:1.5px dashed #8A9099"></i>お休み</span><span><i style="background:#E4E2DB"></i>休業日</span></div>' : lst;
+  h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
+  h += '<div class="row"><div>出勤 <b>' + nIn + '</b></div><div>お休み <b>' + nOff + '</b></div>' + (m.input ? '<div>未入力 <b>' + nNone + '</b></div>' : '') + '</div>';
+  if (m.input) {
+    h += '<div class="row" style="margin-top:8px">'
+       + (nNone ? '<button class="sub" style="flex:1" onclick="sFillOff()">未入力を全部お休みにする</button>' : '')
+       + '<button class="primary" style="flex:1" onclick="sSubmit()" ' + (busy ? 'disabled' : '') + '>' + (m.status ? 'この内容で提出し直す' : 'この内容で提出') + '</button></div>'
+       + '<div class="note">日付を押して「出勤」か「お休み」を選び、出勤の日は時間を入れてください。最後に「提出」を押すとチェック表に入ります。' + data.staff.deadline + '日までは何度でも直せます。</div>';
+  } else {
+    h += '<div class="note">チェック表に入っている勤務予定です。変更は管理者にご連絡ください。</div>';
+  }
+  h += '</div>' + (sOpen ? sSheetHtml() : '');
+  document.getElementById('app').innerHTML = h;
+}
+function sSheetHtml(){
+  const m = SM(), d = sOpen;
+  let h = '<div class="ov" onclick="if(event.target===this){sOpen=0;render()}"><div class="sheet" role="dialog">'
+        + '<div class="sh"><b>' + m.m + '月' + d + '日（' + DOWS[(m.first + d - 1) % 7] + '）</b><button class="x" onclick="sOpen=0;render()" aria-label="閉じる">×</button></div>';
+  const opts = [['in', '出勤'], ['off', 'お休み'], ['', '未入力に戻す']];
+  h += '<div class="choices">' + opts.map(o => '<button class="choice' + (sW === o[0] ? ' on' : '') + '" onclick="sW=\'' + o[0] + '\';sErr=\'\';render()">' + (sW === o[0] ? '● ' : '○ ') + o[1] + '</button>').join('') + '</div>';
+  if (sW === 'in') {
+    h += '<div class="fields">'
+       + '<label>出勤時間<input inputmode="numeric" value="' + esc(sS) + '" placeholder="' + esc(sTmpl(d).s || '例：10:00') + '" oninput="sS=this.value"></label>'
+       + '<label>退勤時間<input inputmode="numeric" value="' + esc(sE) + '" placeholder="' + esc(sTmpl(d).e || '例：18:00') + '" oninput="sE=this.value"></label>'
+       + '<label style="grid-column:1 / -1">送り先<input value="' + esc(sB) + '" placeholder="' + esc(sTmpl(d).b || '例：デイ／17時送迎') + '" oninput="sB=this.value"></label></div>'
+       + '<div style="font-size:12px;color:#4A525C">うすい文字は勤務表ひな型の内容です。違うときだけ入力してください（空欄ならひな型のままになります）。「1000」や「10:00」のように入れられます。</div>';
+  }
+  if (sW) h += '<label>備考<textarea rows="3" oninput="sN=this.value" placeholder="例：昼から／17時以降は送迎可">' + esc(sN) + '</textarea></label>';
+  h += (sErr ? '<div class="perr">' + esc(sErr) + '</div>' : '') + '<button class="primary" onclick="sDecide()">この内容で決定</button>';
+  return h + '</div></div>';
+}
+function sOpenDay(d){
+  const x = SM().entries[d];
+  sOpen = d; sErr = ''; msg = '';
+  sW = x ? x.w : ''; sS = x ? x.s : ''; sE = x ? x.e : ''; sB = x ? (x.b || '') : ''; sN = x ? x.n : '';
+  render();
+}
+function sDecide(){
+  const m = SM(), d = sOpen;
+  if (!sW) delete m.entries[d];
+  else {
+    const a = sW === 'in' ? normT(sS) : '', b = sW === 'in' ? normT(sE) : '';
+    if (a === null || b === null) { sErr = '時間は「10:00」や「1000」のように入れてください。'; render(); return; }
+    m.entries[d] = { w: sW, s: a, e: b, b: sW === 'in' ? sB.trim() : '', n: sN.trim() };
+  }
+  if (m.status === '提出済') m.status = '変更中';
+  sOpen = 0; render(); sQueueSave();
+}
+function sFillOff(){
+  const m = SM();
+  for (let d = 1; d <= m.daysIn; d++) if (!m.closed.includes(d) && !m.entries[d]) m.entries[d] = { w: 'off', s: '', e: '', n: '' };
+  if (m.status === '提出済') m.status = '変更中';
+  render(); sQueueSave();
+}
+function sQueueSave(){
+  clearTimeout(sSaveTimer);
+  const m = SM();
+  sSaveTimer = setTimeout(() => {
+    sSaving = call('staffSaveDraft', { ym: m.ym, entries: m.entries })
+      .catch(e => { msg = '保存に失敗しました：' + (e.message || e); msgErr = true; render(); })
+      .finally(() => { sSaving = null; });
+  }, 800);
+}
+async function sSubmit(){
+  const m = SM();
+  let none = 0;
+  for (let d = 1; d <= m.daysIn; d++) if (!m.closed.includes(d) && !m.entries[d]) none++;
+  if (!confirm(m.m + '月の勤務希望を提出します。' + (none ? '\n未入力の日が' + none + '日あります（チェック表は変わりません）。' : '') + '\nよろしいですか？')) return;
+  clearTimeout(sSaveTimer);
+  busy = true; render();
+  if (sSaving) { try { await sSaving; } catch (e) {} }
+  try {
+    data = await call('staffSubmit', { ym: m.ym, entries: m.entries });
+    prep(); mode = 'staff'; smi = 1;
+    msg = m.m + '月の勤務希望を提出しました。'; msgErr = false;
+  } catch (e) { msg = '提出できませんでした：' + (e.message || e); msgErr = true; }
+  busy = false; render();
+}
+
+/* ---------------- 登録されていないとき ---------------- */
+function renderRegister(){
+  document.getElementById('app').innerHTML = '<div class="reg"><div style="font-size:15px;line-height:1.8">まだ登録されていません。<br>事業所にお知らせください。</div>'
+    + (data.lineName ? '<div class="note">LINEの名前：' + esc(data.lineName) + '</div>' : '')
+    + '<div class="note">事業所で登録が終わったら、もう一度開いてください。</div></div>';
+}
+
 start();
 </script>
 </body>
