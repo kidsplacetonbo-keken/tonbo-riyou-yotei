@@ -506,14 +506,32 @@ function renderStaff(){
      + '<div class="c"><b>' + m.label + '</b><span class="tag' + (m.input ? ' in' : '') + '">'
      + (m.input ? (m.status === '提出済' ? '提出済み（' + st.deadline + '日まで変更できます）' : m.status === '変更中' ? '変更中（まだ提出し直していません）' : '勤務希望の受付中（' + st.deadline + '日まで）') : smi === 1 ? '受付は終了しました' : '今月の勤務予定')
      + '</span></div><button class="arrow" onclick="smi=1;sOpen=0;msg=\'\';render()" ' + (smi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
-  h += '<div class="list">';
+  h += '<div class="views"><button class="' + (view === 'list' ? 'on' : '') + '" onclick="setView(\'list\')">一覧で見る</button><button class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')">カレンダーで見る</button></div>';
+  // カレンダー表示
+  let g = '<div class="grid">' + DOWS.map((w, i) => '<div class="wk" style="' + (i === 0 ? 'color:#B3261E' : i === 6 ? 'color:#2458A6' : '') + '">' + w + '</div>').join('') + '</div><div class="grid">';
+  for (let i = 0; i < m.first; i++) g += '<div></div>';
+  let lst = '<div class="list">';
   let nIn = 0, nOff = 0, nNone = 0;
   for (let d = 1; d <= m.daysIn; d++) {
     const w = (m.first + d - 1) % 7;
     const dt = '<div class="dt"><b>' + d + '</b><span>' + DOWS[w] + '</span></div>';
-    if (m.closed.includes(d)) { h += '<div class="day closed">' + dt + '<div class="bd" style="justify-content:center;font-size:13px">休業日</div></div>'; continue; }
+    if (m.closed.includes(d)) {
+      lst += '<div class="day closed">' + dt + '<div class="bd" style="justify-content:center;font-size:13px">休業日</div></div>';
+      g += '<button class="cell closed' + (w === 6 ? ' sat' : '') + '" disabled><span class="n">' + d + '</span><span class="b">休</span></button>';
+      continue;
+    }
     const x = sEntry(d);
     if (!x) nNone++; else if (x.w === 'in') nIn++; else nOff++;
+    {
+      const tp = m.input ? sTmpl(d) : {};
+      const cls = !x ? '' : x.w === 'in' ? 'ok' : 'offu';
+      g += '<button class="cell ' + cls + (w === 6 ? ' sat' : '') + '" ' + (m.input ? 'onclick="sOpenDay(' + d + ')"' : '') + ' aria-label="' + m.m + '月' + d + '日 ' + (!x ? '未入力' : x.w === 'in' ? '出勤' : 'お休み') + '">'
+         + '<span class="n">' + d + '</span>'
+         + (!x ? '<span class="b" style="color:#8A9099">' + (m.input ? '未入力' : '') + '</span>' : x.w === 'in'
+              ? '<span class="t">' + esc(x.s || tp.s || '') + '</span><span class="t">' + esc(x.e || tp.e || '') + '</span>'
+              : '<span class="b">休み</span>')
+         + '</button>';
+    }
     const chip = !x ? '<span class="chip snone">' + (m.input ? '未入力' : '予定なし') + '</span>' : x.w === 'in' ? '<span class="chip sin">出勤</span>' : '<span class="chip soff">お休み</span>';
     let body = '<div class="chips">' + chip + '</div>';
     if (x && x.w === 'in') {
@@ -523,9 +541,10 @@ function renderStaff(){
       body += '<div class="usualline">ひな型：' + esc((sTmpl(d).s || '--:--') + '〜' + (sTmpl(d).e || '--:--')) + '</div>';
     }
     if (x && x.n) body += '<div class="usualline">' + esc(x.n) + '</div>';
-    h += '<button class="day' + (x && x.w === 'in' ? ' sin' : !x || x.w === 'off' ? ' dim' : '') + (w === 6 ? ' sat' : '') + '" ' + (m.input ? 'onclick="sOpenDay(' + d + ')"' : '') + '>' + dt + '<div class="bd">' + body + '</div></button>';
+    lst += '<button class="day' + (x && x.w === 'in' ? ' sin' : !x || x.w === 'off' ? ' dim' : '') + (w === 6 ? ' sat' : '') + '" ' + (m.input ? 'onclick="sOpenDay(' + d + ')"' : '') + '>' + dt + '<div class="bd">' + body + '</div></button>';
   }
-  h += '</div>';
+  lst += '</div>'; g += '</div>';
+  h += view === 'grid' ? g + '<div class="legend"><span><i style="background:#2458A6"></i>出勤（時間）</span><span><i style="border:1.5px dashed #8A9099"></i>お休み</span><span><i style="background:#E4E2DB"></i>休業日</span></div>' : lst;
   h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
   h += '<div class="row"><div>出勤 <b>' + nIn + '</b></div><div>お休み <b>' + nOff + '</b></div>' + (m.input ? '<div>未入力 <b>' + nNone + '</b></div>' : '') + '</div>';
   if (m.input) {
