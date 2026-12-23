@@ -118,10 +118,21 @@ textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size
 .reg input{border:1px solid #CBD2DB;border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
 .namebtn{min-height:48px;border-radius:12px;border:1px solid #CBD2DB;background:#fff;font-size:15px;font-weight:700;text-align:left;padding:0 14px}
 .sub{min-height:44px;border:1.5px solid #2458A6;border-radius:12px;background:#fff;color:#1B4488;font-size:15px;font-weight:700}
+#demobar:empty{display:none}
+#demobar{background:#FFF4D6;border-bottom:1px solid #E8D59A;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+#demobar .dtitle{font-size:14px;font-weight:700;color:#6B4E00}
+#demobar .dtitle span{display:block;font-size:11px;font-weight:400}
+#demobar .drow{display:flex;gap:6px;align-items:center}
+#demobar .drow>span{font-size:12px;white-space:nowrap}
+#demobar button{flex:1;min-height:40px;border-radius:10px;border:1px solid #D9C27A;background:#fff;font-size:12px;font-weight:700;color:#5A4300;line-height:1.3}
+#demobar button small{font-weight:400;font-size:10px}
+#demobar button.on{background:#6B4E00;color:#fff;border-color:#6B4E00}
+#demobar .dlog{font-size:11px;color:#5A4300;background:#fff;border-radius:8px;padding:6px 8px;line-height:1.6}
 </style>
 </head>
 <body>
 <div class="top"><small>キッズプレイスとんぼ</small><b>利用予定カレンダー</b></div>
+<div id="demobar"></div>
 <div id="app"><div class="loading">読み込んでいます…</div></div>
 
 <script>
@@ -133,8 +144,237 @@ const DOWS = ['日','月','火','水','木','金','土'];
 let saving = null;
 let token = '', data = null, ki = 0, mi = 1, open = 0, msg = '', msgErr = false, busy = false, saveTimer = null;
 
+/* ======================== デモ（サンプルデータで動くモード） ========================
+ * URLの最後に ?demo を付けて開くと、LINEにログインせず、サンプルデータで動きます。
+ * 申し込み・時間変更・勤務希望の提出は、この画面の中だけで動き、スプレッドシートやChatworkには送られません。 */
+const DEMO = /[?&]demo(=|&|$)/.test(location.search);
+let demoDay = 10;   // デモで「今日」とみなす日（今月の10日・23日・26日を切り替え）
+function TODAY(){ const t = new Date(); return DEMO ? new Date(t.getFullYear(), t.getMonth(), demoDay) : new Date(t.toDateString()); }
+
+const D_KIDS = [{ name: 'とんぼ たろう', room: '本校' }, { name: 'とんぼ はなこ', room: 'プライマリー' }];
+// いつもの予定（ひな型）：曜日ごと（0=日 … 6=土）
+const D_USUAL = {
+  'とんぼ たろう': {
+    1: { pick: '○○小学校', pickT: '14:40', pickN: '', send: '自宅', sendT: '17:30', sendN: '' },
+    3: { pick: '○○小学校', pickT: '15:30', pickN: '', send: '自宅', sendT: '17:30', sendN: '' },
+    5: { pick: '○○小学校', pickT: '14:40', pickN: '', send: '自宅', sendT: '18:00', sendN: '' }
+  },
+  'とんぼ はなこ': {
+    2: { pick: '△△支援学校', pickT: '15:00', pickN: 'バス停', send: '自宅', sendT: '17:00', sendN: '' },
+    4: { pick: '△△支援学校', pickT: '15:00', pickN: 'バス停', send: '祖母宅', sendT: '17:15', sendN: '' },
+    6: { pick: '自宅', pickT: '10:00', pickN: '', send: '自宅', sendT: '16:00', sendN: '' }
+  }
+};
+const D_STAFF = { name: 'とんぼ けんすけ', role: '指導員' };
+const D_STAFF_TMPL = { 1: ['13:00', '18:30'], 2: ['13:00', '18:30'], 4: ['13:00', '18:30'], 5: ['13:00', '18:30'], 6: ['09:30', '16:30'] };
+const D_PROG = ['クッキング', '公園あそび', '工作', 'ボウリング', '買い物体験'];
+let DB = null;
+
+function dKey(y, m){ return y + '-' + ('0' + m).slice(-2); }
+function dNext(t){ const d = new Date(t.getFullYear(), t.getMonth() + 1, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; }
+function dDow(y, m, d){ return new Date(y, m - 1, d).getDay(); }
+function dClosed(y, m, d){ return dDow(y, m, d) === 0 || (m === 12 && d >= 29) || (m === 1 && d <= 3); }
+function dProg(y, m, d){
+  if (dClosed(y, m, d)) return '';
+  if (dDow(y, m, d) === 6) return D_PROG[Math.floor((d - 1) / 7) % D_PROG.length];
+  if (d === 15) return 'お誕生日会';
+  return '';
+}
+function dUsualInfo(name, y, m, d){ return dClosed(y, m, d) ? null : (D_USUAL[name][dDow(y, m, d)] || null); }
+function dDefInfo(name, y, m, d){
+  const u = dUsualInfo(name, y, m, d);
+  if (u) return u;
+  if (dDow(y, m, d) === 6) return { pick: '自宅', pickT: '10:00', pickN: '', send: '自宅', sendT: '16:00', sendN: '' };
+  const first = D_USUAL[name][Object.keys(D_USUAL[name])[0]];
+  return Object.assign({}, first);
+}
+function dRows(name, ym){ return DB.sheet[name + '|' + ym] || (DB.sheet[name + '|' + ym] = {}); }
+// ひな型からチェック表の行を作る（翌月のタブを作るときと同じ）
+function dFillMonth(name, y, m, yellow){
+  const rows = dRows(name, dKey(y, m)), daysIn = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= daysIn; d++) { const u = dUsualInfo(name, y, m, d); if (u) rows[d] = Object.assign({ st: 'use', note: '', yellow: !!yellow }, u); }
+  return rows;
+}
+function dReset(){
+  DB = { sheet: {}, kibou: {}, kinmu: {}, ssheet: {}, log: [] };
+  const t = TODAY(), cur = { y: t.getFullYear(), m: t.getMonth() + 1 }, nx = dNext(t);
+  // 今月：確定済み（たろうは1日だけ定員超過、はなこは1日お休み）
+  D_KIDS.forEach((k, i) => {
+    const rows = dFillMonth(k.name, cur.y, cur.m, true);
+    DB.kibou[k.name + '|' + dKey(cur.y, cur.m)] = { status: '申込済', days: [], notes: {}, req: {}, confirmed: true };
+    const ds = Object.keys(rows).map(Number).filter(d => d > demoDay);
+    if (i === 0 && ds[1]) rows[ds[1]].st = 'full';
+    if (i === 1 && ds[2]) rows[ds[2]].st = 'off';
+  });
+  // 来月：ひな型から作ったばかり（まだ黄色ではない）
+  D_KIDS.forEach(k => dFillMonth(k.name, nx.y, nx.m, false));
+  // 職員：今月はチェック表に入っている
+  const ss = DB.ssheet[dKey(cur.y, cur.m)] = {};
+  const dIn = new Date(cur.y, cur.m, 0).getDate();
+  for (let d = 1; d <= dIn; d++) { const tm = D_STAFF_TMPL[dDow(cur.y, cur.m, d)]; if (tm && !dClosed(cur.y, cur.m, d)) ss[d] = { w: 'in', s: tm[0], e: tm[1], n: '', g: 'デイ' }; }
+  // 20日を過ぎた日を選んだとき：申し込みが済んでいて、たろうは確定、はなこはまだ確定前
+  if (demoDay > 20) {
+    D_KIDS.forEach((k, i) => {
+      const rows = dRows(k.name, dKey(nx.y, nx.m));
+      DB.kibou[k.name + '|' + dKey(nx.y, nx.m)] = { status: '申込済', days: Object.keys(rows).map(Number), notes: {}, req: {}, confirmed: i === 0 };
+      if (i === 0) Object.values(rows).forEach(r => { r.yellow = true; });
+    });
+  }
+}
+function dMonth(y, m, t){
+  const nx = dNext(t), isNext = y === nx.y && m === nx.m;
+  const input = isNext && t.getDate() <= 20, ym = dKey(y, m), daysIn = new Date(y, m, 0).getDate();
+  return {
+    ym: ym, y: y, m: m, label: y + '年' + m + '月', first: new Date(y, m - 1, 1).getDay(), daysIn: daysIn, input: input,
+    kids: D_KIDS.map(k => {
+      const rows = dRows(k.name, ym), kb = DB.kibou[k.name + '|' + ym];
+      const submitted = !!(kb && (kb.status === '申込済' || kb.status === '変更中')), conf = !!(kb && kb.confirmed);
+      const days = {}, closed = [], prog = {}, usual = [], usualInfo = {}, defInfo = {};
+      for (let d = 1; d <= daysIn; d++) {
+        if (dClosed(y, m, d)) { closed.push(d); continue; }
+        const p = dProg(y, m, d); if (p) prog[d] = p;
+        const u = dUsualInfo(k.name, y, m, d); if (u) { usual.push(d); usualInfo[d] = u; }
+        defInfo[d] = dDefInfo(k.name, y, m, d);
+        const c = rows[d]; if (!c) continue;
+        const st = c.st === 'full' ? 'full' : c.st === 'off' ? 'off' : (c.yellow && conf ? 'ok' : 'pending');
+        days[d] = { st: st, row: c.st === 'use', pick: c.st === 'full' ? '定員超過' : c.pick, pickT: c.pickT, pickN: c.pickN, send: c.send, sendT: c.sendT, sendN: c.sendN, note: c.note };
+      }
+      const useDays = Object.keys(rows).map(Number).filter(d => rows[d].st === 'use');
+      return {
+        name: k.name, room: k.room, locked: conf, usual: usual, usualInfo: usualInfo, defInfo: defInfo,
+        req: input && kb ? JSON.parse(JSON.stringify(kb.req || {})) : {}, submitted: submitted, applied: submitted ? useDays : [],
+        changing: !!(kb && kb.status === '変更中'), days: days, sel: input ? (kb ? kb.days.slice() : useDays) : [],
+        notes: input && kb ? Object.assign({}, kb.notes) : {}, closed: closed, prog: prog
+      };
+    })
+  };
+}
+function dStaffMonth(y, m, t){
+  const nx = dNext(t), ym = dKey(y, m), daysIn = new Date(y, m, 0).getDate();
+  const closed = [], tmpl = {};
+  for (let d = 1; d <= daysIn; d++) {
+    if (dClosed(y, m, d)) { closed.push(d); continue; }
+    const tm = D_STAFF_TMPL[dDow(y, m, d)];
+    if (tm) tmpl[d] = { s: tm[0], e: tm[1], g: 'デイ', i: '', b: dDow(y, m, d) === 6 ? '' : '2号車', l: '' };
+  }
+  const kb = DB.kinmu[ym], input = y === nx.y && m === nx.m && t.getDate() <= 25;
+  return {
+    ym: ym, y: y, m: m, label: y + '年' + m + '月', first: new Date(y, m - 1, 1).getDay(), daysIn: daysIn,
+    input: input, closed: closed, prog: {}, status: kb ? kb.status : '', submittedAt: kb ? kb.submittedAt : '',
+    entries: input && kb ? JSON.parse(JSON.stringify(kb.entries)) : {}, tmpl: tmpl, sheet: JSON.parse(JSON.stringify(DB.ssheet[ym] || {}))
+  };
+}
+function dInit(){
+  const t = TODAY(), cur = { y: t.getFullYear(), m: t.getMonth() + 1 }, nx = dNext(t);
+  return {
+    kids: D_KIDS.map(k => Object.assign({}, k)), deadline: 20,
+    months: [cur, nx].map(o => dMonth(o.y, o.m, t)),
+    staff: { name: D_STAFF.name, role: D_STAFF.role, deadline: 25, months: [cur, nx].map(o => dStaffMonth(o.y, o.m, t)) }
+  };
+}
+function dOpen(ym, last){
+  const nx = dNext(TODAY());
+  if (ym !== dKey(nx.y, nx.m) || TODAY().getDate() > last) throw new Error('受付は終了しました。');
+  return nx;
+}
+const D_API = {
+  getInitData: () => dInit(),
+  saveDraft: p => {
+    dOpen(p.ym, 20);
+    const key = p.name + '|' + p.ym, kb = DB.kibou[key];
+    if (kb && kb.confirmed) throw new Error('この月の予定はすでに確定しています。');
+    DB.kibou[key] = { status: kb && kb.status !== '選択中' ? '変更中' : '選択中', days: p.days.slice(), notes: Object.assign({}, p.notes), req: JSON.parse(JSON.stringify(p.req || {})), confirmed: false };
+    return true;
+  },
+  submit: p => {
+    const nx = dOpen(p.ym, 20);
+    const key = p.name + '|' + p.ym, kb = DB.kibou[key];
+    if (kb && kb.confirmed) throw new Error('この月の予定はすでに確定しています。');
+    DB.kibou[key] = { status: '申込済', days: p.days.slice(), notes: Object.assign({}, p.notes), req: JSON.parse(JSON.stringify(p.req || {})), confirmed: false };
+    // チェック表に書き込む（選んだ日＝行を作る／選ばなかった日＝行を消す。利用希望は入力した欄だけ、空欄はいつもの内容）
+    const rows = dRows(p.name, p.ym), daysIn = new Date(nx.y, nx.m, 0).getDate();
+    for (let d = 1; d <= daysIn; d++) {
+      if (rows[d] && rows[d].st === 'full') continue;
+      if (!p.days.includes(d)) { delete rows[d]; continue; }
+      const base = Object.assign({}, dDefInfo(p.name, nx.y, nx.m, d)), r = (p.req || {})[d];
+      if (r) { ['pick', 'pickT', 'send', 'sendT'].forEach(f => { if (r[f]) base[f] = r[f]; }); if (r.pick) base.pickN = ''; }
+      rows[d] = Object.assign(base, { st: 'use', note: (p.notes || {})[d] || '', yellow: false });
+    }
+    DB.log.push(p.name + 'さんの' + nx.m + '月の申し込み（' + p.days.length + '日）');
+    return dInit();
+  },
+  updateTimes: p => {
+    const [y, m] = p.ym.split('-').map(Number);
+    if (new Date(y, m - 1, p.day) < TODAY()) throw new Error('過ぎた日の時間は変更できません。');
+    const row = dRows(p.name, p.ym)[p.day];
+    if (!row || row.st !== 'use') throw new Error('この日は利用日ではありません。');
+    const before = { g: row.pickT, b: row.sendT };
+    if (p.pickT) row.pickT = p.pickT;
+    if (p.sendT) { row.sendT = p.sendT; row.sendN = p.sendT + '帰り'; }
+    DB.log.push('Chatwork：' + p.name + 'さん ' + m + '/' + p.day + ' の送迎時間を変更（' + [p.pickT ? '迎え ' + (before.g || '-') + '→' + p.pickT : '', p.sendT ? '送り ' + (before.b || '-') + '→' + p.sendT : ''].filter(Boolean).join('、') + '）');
+    return dInit();
+  },
+  staffSaveDraft: p => {
+    dOpen(p.ym, 25);
+    const kb = DB.kinmu[p.ym];
+    DB.kinmu[p.ym] = { status: kb && kb.submittedAt ? '変更中' : '入力中', entries: JSON.parse(JSON.stringify(p.entries || {})), submittedAt: kb ? kb.submittedAt : '' };
+    return true;
+  },
+  staffSubmit: p => {
+    const nx = dOpen(p.ym, 25);
+    const t = new Date();
+    DB.kinmu[p.ym] = { status: '提出済', entries: JSON.parse(JSON.stringify(p.entries || {})), submittedAt: (t.getMonth() + 1) + '/' + t.getDate() + ' ' + t.getHours() + ':' + ('0' + t.getMinutes()).slice(-2) };
+    const ss = DB.ssheet[p.ym] || (DB.ssheet[p.ym] = {}), tmpl = dStaffMonth(nx.y, nx.m, TODAY()).tmpl;
+    Object.keys(p.entries || {}).forEach(k => {
+      const d = Number(k), x = p.entries[k], tp = tmpl[d] || {};
+      if (x.w === 'off') ss[d] = { w: 'off', s: '', e: '', n: x.n || '', g: 'お休み' };
+      else if (x.w === 'in') ss[d] = { w: 'in', s: x.s || tp.s || '', e: x.e || tp.e || '', n: x.n || '', g: tp.g || 'デイ' };
+    });
+    DB.log.push(nx.m + '月の勤務希望を提出');
+    return dInit();
+  }
+};
+async function demoCall(action, params){
+  if (!DB) dReset();
+  await new Promise(r => setTimeout(r, 250));   // 通信しているように少し待つ
+  if (!D_API[action]) throw new Error('デモでは使えない操作です：' + action);
+  return JSON.parse(JSON.stringify(D_API[action](JSON.parse(JSON.stringify(params || {})))));
+}
+// デモ用の操作バー
+function demoBar(){
+  const el = document.getElementById('demobar');
+  if (!DEMO || !el) return;
+  const b = (d, t) => '<button class="' + (demoDay === d ? 'on' : '') + '" onclick="demoSetDay(' + d + ')">' + t + '</button>';
+  el.innerHTML = '<div class="dtitle">デモ（サンプルデータ）<span>申し込みや変更は、どこにも送られません</span></div>'
+    + '<div class="drow"><span>今日を</span>' + b(10, '10日にする<br><small>受付中</small>') + b(23, '23日にする<br><small>保護者は締切後</small>') + b(26, '26日にする<br><small>職員も締切後</small>') + '</div>'
+    + '<div class="drow"><button class="wide" onclick="demoConfirm()">事業所が確定した（黄色＋確定チェック）</button></div>'
+    + (DB && DB.log.length ? '<div class="dlog">本番なら届く内容：<br>' + DB.log.slice(-3).map(esc).join('<br>') + '</div>' : '');
+}
+async function demoSetDay(d){
+  demoDay = d; DB = null;
+  data = await demoCall('getInitData'); prep();
+  ki = 0; mi = data.months[1].input ? 1 : 0; open = 0; sOpen = 0;
+  if (data.staff) smi = data.staff.months[1].input ? 1 : 0;
+  msg = '今日を' + d + '日にしました（サンプルデータは最初の状態に戻りました）。'; msgErr = false;
+  render();
+}
+// 事業所側の操作：表示中の子の来月の予定を確定にする
+async function demoConfirm(){
+  const nx = dNext(TODAY()), ym = dKey(nx.y, nx.m), k = data.kids[ki], key = k.name + '|' + ym;
+  const kb = DB.kibou[key];
+  if (!kb || kb.status === '選択中') { msg = 'デモ：先に「この内容で申し込む」を押してください（申し込み前は確定できません）。'; msgErr = true; mode = 'parent'; render(); return; }
+  kb.confirmed = true; kb.status = '申込済';
+  Object.values(dRows(k.name, ym)).forEach(r => { r.yellow = true; });
+  DB.log.push('LINE：「' + k.name + 'さんの' + nx.m + '月の予定が確定しました」');
+  data = await demoCall('getInitData'); prep();
+  mode = 'parent'; mi = 1; open = 0;
+  msg = k.name + 'さんの' + nx.m + '月の予定を確定にしました（本番では保護者にLINEが届きます）。'; msgErr = false;
+  render();
+}
+
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 async function call(action, params){
+  if (DEMO) return demoCall(action, params);
   const res = await fetch(GAS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -166,6 +406,7 @@ function withTimeout(p, ms, label){
 }
 async function start(){
   try {
+    if (!DEMO) {
     step('① LINEに接続しています…');
     if (typeof liff === 'undefined') throw new Error('LIFF SDK が読み込めていません');
     await withTimeout(liff.init({ liffId: LIFF_ID }), 15000, 'liff.init');
@@ -178,6 +419,7 @@ async function start(){
     }
     token = liff.getIDToken();
     if (!token) throw new Error('IDトークンが取得できません（LIFFのScopeに openid が入っているか確認）');
+    }
     step('③ 予定を読み込んでいます…（初回は少し時間がかかります）');
     data = await withTimeout(call('getInitData'), 120000, 'getInitData');
     if (data.needRegister) { renderRegister(); return; }
@@ -248,6 +490,7 @@ function usualText(d){
 function used(s){ return s === 'sel' || s === 'req' || s === 'pending' || s === 'ok'; }
 
 function render(){
+  demoBar();
   if (mode === 'staff') return renderStaff();
   const m = M(), k = K();
   let h = modeBar() + '<div class="kids">' + data.kids.map((x, i) =>
@@ -383,19 +626,28 @@ let tPick = '', tSend = '';
 function canFixTime(d, s){
   const m = M(), k = K(), info = k.days[d];
   if (!info || !info.row || !used(s) || (editable() && !k.sel.includes(d))) return false;
-  return new Date(m.y, m.m - 1, d) >= new Date(new Date().toDateString());
+  return new Date(m.y, m.m - 1, d) >= TODAY();
 }
+let tShow = false;
 function timeBoxHtml(d, s){
   if (!canFixTime(d, s)) return '';
-  return '<div class="tbox"><b style="font-size:14px">送迎時間が違うときは、正しい時間に直してください</b>'
-    + '<div class="two"><label>行き（お迎え）の時間<input type="time" value="' + esc(tPick) + '" oninput="tPick=this.value"></label>'
-    + '<label>帰りの時間<input type="time" value="' + esc(tSend) + '" oninput="tSend=this.value"></label></div>'
-    + '<button class="sub" onclick="saveTimes()" ' + (busy ? 'disabled' : '') + '>この時間に直す</button></div>';
+  if (!tShow) return '<button class="sub" onclick="tShow=true;pErr=\'\';render()">送迎時間を変更する</button>';
+  const t = times(d) || {};
+  return '<div class="tbox"><b style="font-size:14px">変更したい時間を入れてください</b>'
+    + '<div style="font-size:12px;color:#4A525C">お迎えと送りのどちらか片方だけでも大丈夫です。空欄の方は今のままです。「1440」や「14:40」のように入れられます。</div>'
+    + '<div class="two"><label>お迎えの時間<input inputmode="numeric" value="' + esc(tPick) + '" placeholder="今：' + esc(t.gT || '未定') + '" oninput="tPick=this.value"></label>'
+    + '<label>送りの時間<input inputmode="numeric" value="' + esc(tSend) + '" placeholder="今：' + esc(t.bT || '未定') + '" oninput="tSend=this.value"></label></div>'
+    + '<button class="primary" onclick="saveTimes()" ' + (busy ? 'disabled' : '') + '>この時間に変更する</button>'
+    + '<button class="sub" onclick="tShow=false;tPick=\'\';tSend=\'\';pErr=\'\';render()">やめる</button></div>';
 }
 async function saveTimes(){
   const m = M(), k = K(), d = open, t = times(d) || {};
-  if (tPick === (t.gT || '') && tSend === (t.bT || '')) { pErr = '時間が変わっていません。'; render(); return; }
-  if (!confirm(m.m + '月' + d + '日の送迎時間を\n行き ' + (tPick || '未定') + '／帰り ' + (tSend || '未定') + '\nに直します。よろしいですか？')) return;
+  const a = normT(tPick), b = normT(tSend);
+  if (a === null || b === null) { pErr = '時間は「14:40」や「1440」のように入れてください。'; render(); return; }
+  if (!a && !b) { pErr = 'お迎えか送りの時間を入れてください。'; render(); return; }
+  if ((!a || a === (t.gT || '')) && (!b || b === (t.bT || ''))) { pErr = '時間が変わっていません。'; render(); return; }
+  tPick = a; tSend = b;
+  if (!confirm(m.m + '月' + d + '日の送迎時間を変更します。\n' + (a ? 'お迎え：' + (t.gT || '未定') + ' → ' + a + '\n' : '') + (b ? '送り：' + (t.bT || '未定') + ' → ' + b + '\n' : '') + 'よろしいですか？')) return;
   busy = true; render();
   try {
     const keepKid = ki, keepMonth = mi, keepDirty = data.months.map(mm => mm.kids.map(kk => ({ dirty: kk.dirty, sel: kk.sel, req: kk.req, notes: kk.notes, changing: kk.changing })));
@@ -404,7 +656,7 @@ async function saveTimes(){
     // 申し込み前に選んでいた内容は消さずに戻す
     data.months.forEach((mm, i) => mm.kids.forEach((kk, j) => { if (mm.input && keepDirty[i] && keepDirty[i][j]) Object.assign(kk, keepDirty[i][j]); }));
     ki = keepKid; mi = keepMonth; open = 0;
-    msg = m.m + '月' + d + '日の送迎時間を直しました。'; msgErr = false;
+    msg = m.m + '月' + d + '日の送迎時間を変更しました。事業所にも連絡が届きます。'; msgErr = false; tShow = false;
   } catch (e) { pErr = '時間を直せませんでした：' + (e.message || e); }
   busy = false; render();
 }
@@ -416,9 +668,10 @@ const ABSENT_FORM = 'https://script.google.com/macros/s/AKfycbwVWUWPMsyeJSd_fp95
 let pAsk = false;
 function canAbsent(d, s){
   const m = M();
-  return !editable() && (s === 'pending' || s === 'ok') && new Date(m.y, m.m - 1, d) >= new Date(new Date().toDateString());
+  return !editable() && (s === 'pending' || s === 'ok') && new Date(m.y, m.m - 1, d) >= TODAY();
 }
 function goAbsent(){
+  if (DEMO) { pAsk = false; alert('デモ：本番では、ここで「お休み連絡フォーム」が開きます。'); render(); return; }
   let uid = '';
   try { uid = (liff.getDecodedIDToken() || {}).sub || ''; } catch (e) {}
   const url = ABSENT_FORM + '&lineId=' + encodeURIComponent(uid);
@@ -432,7 +685,7 @@ function openDay(d){
   pNote = (k.notes && k.notes[d]) || '';
   pReq = Object.assign({ pick: '', pickT: '', send: '', sendT: '' }, k.req[d] || {});
   pChoice = !k.sel.includes(d) ? 'off' : (k.req[d] ? 'req' : 'use');
-  const t0 = times(d) || {}; tPick = t0.gT || ''; tSend = t0.bT || '';
+  tPick = ''; tSend = ''; tShow = false;   // 送迎時間の変更欄は、ボタンを押してから開く
   if (pChoice === 'req' && k.usual.includes(d)) pChoice = 'use';
   if (pChoice === 'use' && !k.usual.includes(d)) pChoice = 'req';   // いつもの利用日でない日は「利用希望」で入力
   render();
