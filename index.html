@@ -66,7 +66,7 @@ textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size
 .cell.usual::before{content:"";position:absolute;top:0;left:0;border-top:12px solid #2458A6;border-right:12px solid transparent;border-top-left-radius:9px}
 .cell.ok.usual::before{border-top-color:#FFD9B0}
 .cell.req{background:#E6F4F1;border:2px solid #1F7A6D;color:#14524A}
-.cell.offu{background:#fff;border:1.5px dashed #8A9099;color:#5F656C}
+.cell.offu,.cell.offd{background:#fff;border:1.5px dashed #8A9099;color:#5F656C}
 .cell.req .n,.cell.offu .n{color:inherit}
 .choices{display:flex;flex-direction:column;gap:8px}
 .choice{min-height:48px;border-radius:12px;border:1.5px solid #CBD2DB;background:#fff;color:#1D232B;font-size:15px;font-weight:700;text-align:left;padding:0 14px}
@@ -128,6 +128,12 @@ textarea{border:1px solid #CBD2DB;border-radius:10px;padding:10px 12px;font-size
 #demobar button small{font-weight:400;font-size:10px}
 #demobar button.on{background:#6B4E00;color:#fff;border-color:#6B4E00}
 #demobar .dlog{font-size:11px;color:#5A4300;background:#fff;border-radius:8px;padding:6px 8px;line-height:1.6}
+.foot2{margin:14px 16px 24px;padding:10px 12px;background:#fff;border:1px solid #E1E4E8;border-radius:12px}
+.foot2 .cnt{font-size:12px;color:#4A525C}
+.foot2 .cnt b{font-size:14px;color:#1D232B;margin:0 2px}
+.foot2 .cnt span{margin:0 6px;color:#B6BBC2}
+.foot2 .legend{padding:8px 0 0}
+.foot2 .note{font-size:11px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -501,12 +507,13 @@ function render(){
      + '<button class="arrow" onclick="pickMonth(1)" ' + (mi === 1 ? 'disabled' : '') + ' aria-label="次の月">›</button></div>';
   h += '<div class="views"><button class="' + (view === 'list' ? 'on' : '') + '" onclick="setView(\'list\')">一覧で見る</button><button class="' + (view === 'grid' ? 'on' : '') + '" onclick="setView(\'grid\')">カレンダーで見る</button></div>';
   h += view === 'list' ? listHtml() : gridHtml();
-  h += '<div class="legend"><span><i style="border-top:12px solid #2458A6;border-right:12px solid transparent;width:0;height:0;border-radius:0"></i>いつもの予定</span>'
+  const legend = '<div class="legend"><span><i style="border-top:12px solid #2458A6;border-right:12px solid transparent;width:0;height:0;border-radius:0"></i>いつもの予定</span>'
      + (editable() ? '<span><i style="background:#FFF6CC;border:2px solid #B08900"></i>利用</span><span><i style="background:#E6F4F1;border:2px solid #1F7A6D"></i>利用希望</span>' : '')
      + '<span><i style="border:2px solid #2458A6"></i>申込済</span><span><i style="background:#2458A6"></i>確定</span>'
+     + '<span><i style="background:#fff;border:1.5px dashed #8A9099"></i>お休み</span>'
      + '<span><i style="background:#FFF3E6;border:1.5px dashed #C25E0A"></i>定員超過</span><span><i style="background:#E4E2DB"></i>休業日</span></div>';
-  h += '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
   if (editable()) {
+    h += legend + '<div class="foot">' + (msg ? '<div class="msg' + (msgErr ? ' err' : '') + '">' + esc(msg) + '</div>' : '');
     const nReq = k.sel.filter(d => k.req[d] || !k.usual.includes(d)).length;
     h += '<div class="row"><div>利用 <b>' + k.sel.length + '</b> 日' + (nReq ? '<br><span style="font-size:11px">（うち利用希望 ' + nReq + '日）</span>' : '') + '</div><button class="primary" style="margin-left:auto" onclick="doSubmit()" ' + (busy ? 'disabled' : '') + '>' + (k.submitted ? 'この内容で申し込み直す' : 'この内容で申し込む') + '</button></div>'
        + '<div class="note">' + (k.submitted
@@ -514,8 +521,12 @@ function render(){
            : '「いつもの予定」と書かれた日が、チェック表ひな型にある、いつもの予定の日です。お休みにする日や、追加で使いたい日を押して選び、最後に「この内容で申し込む」を押してください。') + '送迎時間が違うときは、その日を押して直せます。</div>';
   } else {
     const v = Object.values(k.days);
-    h += '<div class="row"><div>申込済 <b>' + v.filter(x => x.st === 'pending').length + '</b> 日</div><div>確定 <b>' + v.filter(x => x.st === 'ok').length + '</b> 日</div></div>'
-       + '<div class="note">送迎時間は予定時刻です。違っているときは、その日を押して正しい時間に直せます。お休みは連絡帳または電話でお知らせください。</div>';
+    // 申込済・確定の日数と色の説明は、ページのいちばん下に小さく（画面に固定しない）
+    h += '<div class="foot2"><div class="cnt">申込済 <b>' + v.filter(x => x.st === 'pending').length + '</b>日<span>／</span>確定 <b>' + v.filter(x => x.st === 'ok').length + '</b>日<span>／</span>お休み <b>' + v.filter(x => x.st === 'off').length + '</b>日</div>'
+       + legend
+       + '<div class="note">送迎時間は予定時刻です。違っているときは、その日を押して「送迎時間を変更する」から直せます。</div></div>';
+    if (msg) h += '<div class="foot"><div class="msg' + (msgErr ? ' err' : '') + '" style="margin:0">' + esc(msg) + '</div>';
+    else h += '<div>';
   }
   h += '</div>' + (open ? sheetHtml() : '');
   document.getElementById('app').innerHTML = h;
